@@ -32,7 +32,7 @@
 
     // Initialize the script
     function init() {
-        console.log('[Wallhaven Fullscreen] Initializing...');
+        // console.log('[Wallhaven Fullscreen] Initializing...');
         collectWallpapers();
         addKeyboardListeners();
         highlightCurrentWallpaper();
@@ -93,13 +93,13 @@
         for (const selector of selectors) {
             figures = document.querySelectorAll(selector);
             if (figures.length > 0) {
-                console.log(`[Wallhaven Fullscreen] Found ${figures.length} elements with selector: ${selector}`);
+                // console.log(`[Wallhaven Fullscreen] Found ${figures.length} elements with selector: ${selector}`);
                 break;
             }
         }
 
         if (figures.length === 0) {
-            console.log('[Wallhaven Fullscreen] No wallpaper elements found, trying alternative method...');
+            // console.log('[Wallhaven Fullscreen] No wallpaper elements found, trying alternative method...');
             // Alternative: find all links to wallhaven.cc/w/
             const allLinks = document.querySelectorAll('a[href*="/w/"]');
             allLinks.forEach(link => {
@@ -150,7 +150,7 @@
         // Add new wallpapers to the list
         wallpapers = wallpapers.concat(newWallpapers);
 
-        console.log(`[Wallhaven Fullscreen] Collected ${wallpapers.length} total wallpapers (${newWallpapers.length} new)`);
+        // console.log(`[Wallhaven Fullscreen] Collected ${wallpapers.length} total wallpapers (${newWallpapers.length} new)`);
 
         // Add hover listeners to all wallpapers
         attachHoverListeners();
@@ -207,7 +207,7 @@
 
     // Trigger Wallhaven's infinite scroll to load more wallpapers
     function triggerInfiniteScroll() {
-        console.log('[Wallhaven Fullscreen] Triggering infinite scroll...');
+        // console.log('[Wallhaven Fullscreen] Triggering infinite scroll...');
 
         // Scroll to bottom to trigger lazy loading
         const scrollHeight = document.documentElement.scrollHeight;
@@ -277,18 +277,18 @@
             }
         });
 
-        console.log(`[Wallhaven Fullscreen] Prefetching ${newFetches} new images around index ${currentIndex + 1}, cache size: ${Object.keys(imageCache).length}/${wallpapers.length}`);
+        // console.log(`[Wallhaven Fullscreen] Prefetching ${newFetches} new images around index ${currentIndex + 1}, cache size: ${Object.keys(imageCache).length}/${wallpapers.length}`);
 
         // Check if we need to load more wallpapers from the page (when getting close to the end)
         const remainingWallpapers = wallpapers.length - currentIndex;
         if (remainingWallpapers < 10) {
-            console.log(`[Wallhaven Fullscreen] Running low on wallpapers (${remainingWallpapers} remaining), collecting more...`);
+            // console.log(`[Wallhaven Fullscreen] Running low on wallpapers (${remainingWallpapers} remaining), collecting more...`);
             setTimeout(() => {
                 const beforeCount = wallpapers.length;
                 collectWallpapers(true);
                 const afterCount = wallpapers.length;
                 if (afterCount > beforeCount) {
-                    console.log(`[Wallhaven Fullscreen] Found ${afterCount - beforeCount} new wallpapers!`);
+                    // console.log(`[Wallhaven Fullscreen] Found ${afterCount - beforeCount} new wallpapers!`);
                 }
             }, 100);
         }
@@ -299,7 +299,7 @@
     // Try to load image with fallback URLs (preloads actual image into memory)
     function tryLoadImage(wallpaper, urlIndex = 0) {
         if (urlIndex >= wallpaper.fullUrls.length) {
-            console.log(`[Wallhaven Fullscreen] All URLs failed for ${wallpaper.id}, using thumb`);
+            // console.log(`[Wallhaven Fullscreen] All URLs failed for ${wallpaper.id}, using thumb`);
             // Preload thumbnail as fallback
             const thumbImg = new Image();
             const startTime = Date.now();
@@ -326,7 +326,7 @@
         img.onload = function() {
             downloadStats.activeDownloads--;
             trackDownloadComplete(startTime, img);
-            console.log(`[Wallhaven Fullscreen] Successfully preloaded full-res ${wallpaper.id} from ${url}`);
+            // console.log(`[Wallhaven Fullscreen] Successfully preloaded full-res ${wallpaper.id} from ${url}`);
             // Store both URL and the actual Image object in memory
             imageCache[wallpaper.id] = { url: url, image: img };
             updateProgressIndicator();
@@ -334,7 +334,7 @@
 
         img.onerror = function() {
             downloadStats.activeDownloads--;
-            console.log(`[Wallhaven Fullscreen] Failed to load ${url}, trying next...`);
+            // console.log(`[Wallhaven Fullscreen] Failed to load ${url}, trying next...`);
             tryLoadImage(wallpaper, urlIndex + 1);
         };
 
@@ -515,7 +515,7 @@
         if (!fullscreenMode) {
             // Enter fullscreen with 'V' key or Enter
             if (e.key === 'v' || e.key === 'V' || e.key === 'Enter') {
-                console.log('[Wallhaven Fullscreen] V key pressed, entering fullscreen...');
+                // console.log('[Wallhaven Fullscreen] V key pressed, entering fullscreen...');
                 e.preventDefault();
                 enterFullscreen();
             }
@@ -570,7 +570,7 @@
         // Check if we're getting close to the end
         const remainingAhead = wallpapers.length - currentIndex;
         if (remainingAhead < 15) {
-            console.log(`[Wallhaven Fullscreen] Approaching end (${remainingAhead} remaining), loading more wallpapers...`);
+            // console.log(`[Wallhaven Fullscreen] Approaching end (${remainingAhead} remaining), loading more wallpapers...`);
             collectWallpapers(true);
         }
     }
@@ -605,12 +605,12 @@
 
     // Enter fullscreen mode
     function enterFullscreen() {
-        console.log('[Wallhaven Fullscreen] enterFullscreen called');
+        // console.log('[Wallhaven Fullscreen] enterFullscreen called');
         if (wallpapers.length === 0) {
-            console.log('[Wallhaven Fullscreen] No wallpapers found, attempting to collect...');
+            // console.log('[Wallhaven Fullscreen] No wallpapers found, attempting to collect...');
             collectWallpapers();
             if (wallpapers.length === 0) {
-                console.log('[Wallhaven Fullscreen] Still no wallpapers found!');
+                // console.log('[Wallhaven Fullscreen] Still no wallpapers found!');
                 showNotification('No wallpapers found on this page!');
                 return;
             }
@@ -619,12 +619,12 @@
         // Use hovered wallpaper if available, otherwise use current index
         if (hoveredIndex >= 0 && hoveredIndex < wallpapers.length) {
             currentIndex = hoveredIndex;
-            console.log(`[Wallhaven Fullscreen] Starting from hovered wallpaper #${currentIndex + 1}`);
+            // console.log(`[Wallhaven Fullscreen] Starting from hovered wallpaper #${currentIndex + 1}`);
         } else {
-            console.log(`[Wallhaven Fullscreen] Starting from current index #${currentIndex + 1}`);
+            // console.log(`[Wallhaven Fullscreen] Starting from current index #${currentIndex + 1}`);
         }
 
-        console.log(`[Wallhaven Fullscreen] Entering fullscreen with ${wallpapers.length} wallpapers`);
+        // console.log(`[Wallhaven Fullscreen] Entering fullscreen with ${wallpapers.length} wallpapers`);
         fullscreenMode = true;
 
         // Hide progress indicator when entering fullscreen
@@ -798,7 +798,7 @@
 
             // Check if image is already cached
             if (imageCache[currentWallpaper.id]) {
-                console.log(`[Wallhaven Fullscreen] Loading ${currentWallpaper.id} from cache (instant!)`);
+                // console.log(`[Wallhaven Fullscreen] Loading ${currentWallpaper.id} from cache (instant!)`);
                 // Use the preloaded image - instant display!
                 img.src = imageCache[currentWallpaper.id].url;
                 if (bgImg) bgImg.src = imageCache[currentWallpaper.id].url;
@@ -814,7 +814,7 @@
                 const tryNextUrl = () => {
                     if (urlIndex >= currentWallpaper.fullUrls.length) {
                         // All URLs failed, use thumb
-                        console.log(`[Wallhaven Fullscreen] All URLs failed, using thumb`);
+                        // console.log(`[Wallhaven Fullscreen] All URLs failed, using thumb`);
                         const thumbImg = new Image();
                         thumbImg.onload = function() {
                             loader.style.display = 'none';
@@ -829,12 +829,12 @@
                     }
 
                     const url = currentWallpaper.fullUrls[urlIndex];
-                    console.log(`[Wallhaven Fullscreen] Trying ${url}`);
+                    // console.log(`[Wallhaven Fullscreen] Trying ${url}`);
 
                     const preloadImg = new Image();
 
                     preloadImg.onload = function() {
-                        console.log(`[Wallhaven Fullscreen] Successfully loaded ${url}`);
+                        // console.log(`[Wallhaven Fullscreen] Successfully loaded ${url}`);
                         loader.style.display = 'none';
                         img.src = url;
                         if (bgImg) bgImg.src = url;
@@ -845,7 +845,7 @@
                     };
 
                     preloadImg.onerror = function() {
-                        console.log(`[Wallhaven Fullscreen] Failed to load ${url}`);
+                        // console.log(`[Wallhaven Fullscreen] Failed to load ${url}`);
                         urlIndex++;
                         tryNextUrl();
                     };
