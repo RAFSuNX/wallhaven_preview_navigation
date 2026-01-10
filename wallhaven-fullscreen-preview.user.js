@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Wallhaven Fullscreen Preview
 // @namespace    http://tampermonkey.net/
-// @version      1.0.5
+// @version      1.0.7
 // @description  Fullscreen wallpaper preview with arrow key navigation and favorite hotkey for all Wallhaven pages
 // @author       You
 // @match        https://wallhaven.cc/*
