@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Wallhaven Fullscreen Preview
 // @namespace    http://tampermonkey.net/
-// @version      1.0.7
+// @version      1.0.8
 // @description  Fullscreen wallpaper preview with arrow key navigation and favorite hotkey for all Wallhaven pages
 // @author       You
 // @match        https://wallhaven.cc/*
@@ -663,7 +663,6 @@
                 <span style="color: #ddd;">F:<span class="wh-ahead">0</span></span>
                 <span style="color: #ddd;">B:<span class="wh-behind">0</span></span>
                 <span style="color: #ddd;">RAM:<span class="wh-ram">0</span>MB</span>
-                <span style="color: #ddd;">S:<span class="wh-size">--</span></span>
             </div>
             <div style="display: flex; justify-content: space-between; font-size: 10px; padding: 2px 0; border-top: 1px solid rgba(255,255,255,0.2); border-bottom: 1px solid rgba(255,255,255,0.2);">
                 <span class="wh-speed" style="color: #fff;">DL 0.0 MB/s</span>
@@ -682,7 +681,6 @@
             ahead: container.querySelector('.wh-ahead'),
             behind: container.querySelector('.wh-behind'),
             ram: container.querySelector('.wh-ram'),
-            size: container.querySelector('.wh-size'),
             speed: container.querySelector('.wh-speed'),
             dlTotal: container.querySelector('.wh-dl-total')
         };
@@ -766,7 +764,6 @@
         progressElements.ahead.textContent = aheadCached;
         progressElements.behind.textContent = behindCached;
         progressElements.ram.textContent = estimatedMemoryMB;
-        progressElements.size.textContent = formatImageSize(imageCache.get(wallpapers[currentIndex]?.id));
         progressElements.speed.textContent = speedValue;
         progressElements.dlTotal.textContent = `DL:${totalMB}MB`;
     }
@@ -808,23 +805,9 @@
         fullscreenElements.ahead.textContent = aheadCached;
         fullscreenElements.behind.textContent = behindCached;
         fullscreenElements.ram.textContent = estimatedMemoryMB;
-        fullscreenElements.size.textContent = formatImageSize(imageCache.get(wallpapers[currentIndex]?.id));
         fullscreenElements.speed.textContent = speedValue;
         fullscreenElements.dlTotal.textContent = `DL:${totalMB}MB`;
 
-    }
-
-    function formatImageSize(entry) {
-        if (!entry) return '--';
-        if (!entry.bytes && entry.image) {
-            entry.bytes = estimateBytesFromImage(entry.image);
-        }
-        if (!entry.bytes) return '--';
-        const kb = entry.bytes / 1024;
-        if (kb < 1024) {
-            return `${Math.round(kb)}KB`;
-        }
-        return `${(kb / 1024).toFixed(1)}MB`;
     }
 
     // Toggle progress indicator visibility
