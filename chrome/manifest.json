@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Wallhaven Fullscreen Preview",
+  "version": "1.0.0",
+  "description": "Fullscreen wallpaper preview with smart caching and keyboard navigation for Wallhaven",
+  "permissions": ["storage"],
+  "host_permissions": ["https://wallhaven.cc/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://wallhaven.cc/*"],
+      "js": ["content.js"],
+      "run_at": "document_end"
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "options_page": "options/options.html",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
