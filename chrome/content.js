@@ -64,7 +64,7 @@
     // Load settings in background (non-blocking)
     loadSettings();
 
-    const MAX_CONCURRENT_DOWNLOADS = 6;
+    const MAX_CONCURRENT_DOWNLOADS = 1;
 
     let currentIndex = 0;
     let lastHighlightedIndex = -1;
@@ -457,9 +457,6 @@
     }
 
     function getCurrentMaxDownloads() {
-        if (priorityDownloadId !== null) {
-            return Math.min(2, MAX_CONCURRENT_DOWNLOADS);
-        }
         return MAX_CONCURRENT_DOWNLOADS;
     }
 

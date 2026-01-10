@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Wallhaven Fullscreen Preview
 // @namespace    http://tampermonkey.net/
-// @version      1.0.8
+// @version      1.0.9
 // @description  Fullscreen wallpaper preview with arrow key navigation and favorite hotkey for all Wallhaven pages
 // @author       You
 // @match        https://wallhaven.cc/*
@@ -22,7 +22,7 @@
         memoryPerImage: 3.5
     };
 
-    const MAX_CONCURRENT_DOWNLOADS = 6;
+    const MAX_CONCURRENT_DOWNLOADS = 1;
 
     function debounce(func, wait) {
         let timeout;
@@ -422,9 +422,6 @@
     }
 
     function getCurrentMaxDownloads() {
-        if (priorityDownloadId !== null) {
-            return Math.min(2, MAX_CONCURRENT_DOWNLOADS);
-        }
         return MAX_CONCURRENT_DOWNLOADS;
     }
 
