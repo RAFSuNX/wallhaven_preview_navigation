@@ -35,7 +35,7 @@
 ### Manual Release (Alternative)
 
 1. **Go to GitHub Actions**
-   - Navigate to repository → **Actions** tab
+   - Navigate to repository -> **Actions** tab
    - Select **Build and Release Extension**
 
 2. **Run Workflow**
@@ -52,39 +52,39 @@
 
 The GitHub Actions workflow (`.github/workflows/release.yml`) automatically:
 
-1. ✅ Checks out code
-2. ✅ Sets up Python environment
-3. ✅ Builds extension zip with all required files
-4. ✅ Creates GitHub release with:
+1. Checks out code
+2. Sets up Python environment
+3. Builds extension zip with all required files
+4. Creates GitHub release with:
    - Version tag (e.g., v1.0.1)
    - Release title and description
    - Installation instructions
    - Feature list
    - Keyboard shortcuts
    - Changelog
-5. ✅ Uploads zip file as downloadable asset
-6. ✅ Provides direct download link
+5. Uploads zip file as downloadable asset
+6. Provides direct download link
 
 ## Release Package Contents
 
 The zip file includes:
 ```
 wallhaven-fullscreen-preview-v1.0.1.zip
-├── manifest.json
-├── content.js
-├── background.js
-├── options/
-│   ├── options.html
-│   ├── options.css
-│   └── options.js
-├── popup/
-│   ├── popup.html
-│   ├── popup.css
-│   └── popup.js
-└── icons/
-    ├── icon16.png
-    ├── icon48.png
-    └── icon128.png
+|-- manifest.json
+|-- content.js
+|-- background.js
+|-- options/
+|   |-- options.html
+|   |-- options.css
+|   `-- options.js
+|-- popup/
+|   |-- popup.html
+|   |-- popup.css
+|   `-- popup.js
+`-- icons/
+    |-- icon16.png
+    |-- icon48.png
+    `-- icon128.png
 ```
 
 ## User Download Experience

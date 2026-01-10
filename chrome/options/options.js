@@ -1,7 +1,7 @@
 // Options page logic for Wallhaven Fullscreen Preview
 
 const defaults = {
-    prefetchAhead: 8,
+    prefetchAhead: 15,
     prefetchBehind: 2,
     updateInterval: 500,
     uiPosition: 'bottom-left',

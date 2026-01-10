@@ -16,17 +16,17 @@
 
 **Example Display:**
 ```
-17/48 ✓ ▸
-C:11 ↑8 ↓2 RAM:39MB
-↓4.2 MB/s    DL:42.5MB
-V: View | ← → Navigate | P: Hide
+17/48 Y >
+C:11 F8 B2 RAM:39MB
+DL 4.2 MB/s    DL:42.5MB
+V: View | <- -> Navigate | P: Hide | D: Download | Ctrl+F: Cover
 ```
 
 **What it shows:**
-- **Position**: `17/48 ✓` - Current position + cache status (✓ = cached)
-- **Active Downloads**: `▸` - Pulsing green indicator when downloading
-- **Cache Stats**: `C:11 ↑8 ↓2` - Total cached, 8 ahead, 2 behind
-- **Live Speed**: `↓4.2 MB/s` - Real download speed while active
+- **Position**: `17/48 Y` - Current position + cache status (Y = cached)
+- **Active Downloads**: `>` - Pulsing green indicator when downloading
+- **Cache Stats**: `C:11 F8 B2` - Total cached, 8 ahead, 2 behind
+- **Live Speed**: `DL 4.2 MB/s` - Real download speed while active
 - **RAM Usage**: `RAM:39MB` - Live memory estimate
 - **Total Downloaded**: `DL:42.5MB` - Session total bandwidth used
 - **Keyboard Hints**: Quick reference for controls
@@ -42,21 +42,24 @@ V: View | ← → Navigate | P: Hide
 
 #### Normal Browsing (Not in Fullscreen)
 - `V` or `Enter` - Enter fullscreen preview mode (starts from hovered wallpaper!)
-- `← →` or `↑ ↓` - Navigate between wallpapers (green highlight)
+- `<- ->` or `Up/Down` - Navigate between wallpapers (green highlight)
 - `P` - Toggle progress indicator visibility
+- `D` - Download the current wallpaper
 - **Hover over any wallpaper** - Highlights it with green outline and slight zoom
 
 #### Fullscreen Mode
-- `← →` or `↑ ↓` - Navigate between wallpapers
+- `<- ->` or `Up/Down` - Navigate between wallpapers
 - `F` - Add current wallpaper to favorites
+- `Ctrl+F` - Toggle cover mode (image fills the screen)
+- `D` - Download the current wallpaper
 - `ESC` - Exit fullscreen mode
 
 ### Visual Feedback
 - **White Outline**: Current wallpaper is highlighted with clean 1px white border
 - **Blurred Background**: Empty space in fullscreen filled with blurred wallpaper (40px blur, 30% opacity)
 - **Smooth Scrolling**: Page auto-scrolls to keep current wallpaper in view
-- **Pulsing Dot**: Green animated dot (●) when downloads are active
-- **Live Speed Meter**: Shows exact download speed in MB/s (e.g., ↓4.2 MB/s)
+- **Pulsing Dot**: Green animated dot (*) when downloads are active
+- **Live Speed Meter**: Shows exact download speed in MB/s (e.g., DL 4.2 MB/s)
 - **Speed Decay**: Speed smoothly fades to "Idle" after downloads complete
 - **Notifications**: Shows status messages (loading, caching, etc.)
 - **Real-time Stats**: Everything updates live - see downloads happen in real-time!
@@ -100,9 +103,9 @@ V: View | ← → Navigate | P: Hide
 1. Go to the [Releases page](../../releases)
 2. Download the latest `wallhaven-fullscreen-preview-vX.X.X.zip`
 3. Extract the zip file
-4. Open Chrome → `chrome://extensions/`
+4. Open Chrome -> `chrome://extensions/`
 5. Enable "Developer mode"
-6. Click "Load unpacked" → Select extracted folder
+6. Click "Load unpacked" -> Select extracted folder
 7. Visit wallhaven.cc to start using!
 
 **Features:**
@@ -145,7 +148,7 @@ V: View | ← → Navigate | P: Hide
 
 - **Initial**: 0 images loaded (waits for user interaction)
 - **After Hover/Navigate**: ~11 full-resolution images preloaded (8 ahead + 2 behind + current)
-- **Memory Usage**: ~39MB in RAM (11 images × 3.5MB average)
+- **Memory Usage**: ~39MB in RAM (11 images x 3.5MB average)
   - 1920x1080: ~2-4MB per image = ~22-44MB total
   - 2560x1440: ~3-5MB per image = ~33-55MB total
   - 3840x2160 (4K): ~5-8MB per image = ~55-88MB total

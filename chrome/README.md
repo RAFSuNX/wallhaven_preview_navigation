@@ -89,33 +89,36 @@ A Chrome extension for fullscreen wallpaper preview with smart caching and keybo
 
 **Normal Browsing:**
 - `V` - Enter fullscreen preview
-- `← ->` or `↑ ↓` - Navigate between wallpapers
+- `<- ->` or `Up/Down` - Navigate between wallpapers
 - `P` - Toggle progress indicator
+- `D` - Download current wallpaper
 
 **Fullscreen Mode:**
-- `← ->` or `↑ ↓` - Navigate
+- `<- ->` or `Up/Down` - Navigate
 - `F` - Favorite current wallpaper
+- `Ctrl+F` - Toggle cover mode (image fills the screen)
+- `D` - Download current wallpaper
 - `ESC` - Exit fullscreen
 
 ## File Structure
 
 ```
 chrome/
-├── manifest.json          # Extension configuration
-├── content.js            # Main script (converted from userscript)
-├── background.js         # Service worker (default settings)
-├── options/
-│   ├── options.html     # Settings page
-│   ├── options.css      # Settings styling
-│   └── options.js       # Settings logic
-├── popup/
-│   ├── popup.html       # Toolbar popup
-│   ├── popup.css        # Popup styling
-│   └── popup.js         # Popup logic
-└── icons/
-    ├── icon16.png       # 16x16 icon
-    ├── icon48.png       # 48x48 icon
-    └── icon128.png      # 128x128 icon
+|-- manifest.json          # Extension configuration
+|-- content.js            # Main script (converted from userscript)
+|-- background.js         # Service worker (default settings)
+|-- options/
+|   |-- options.html     # Settings page
+|   |-- options.css      # Settings styling
+|   `-- options.js       # Settings logic
+|-- popup/
+|   |-- popup.html       # Toolbar popup
+|   |-- popup.css        # Popup styling
+|   `-- popup.js         # Popup logic
+`-- icons/
+    |-- icon16.png       # 16x16 icon
+    |-- icon48.png       # 48x48 icon
+    `-- icon128.png      # 128x128 icon
 ```
 
 ## Development

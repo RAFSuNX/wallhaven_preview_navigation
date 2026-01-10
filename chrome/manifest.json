@@ -3,7 +3,7 @@
   "name": "Wallhaven Fullscreen Preview",
   "version": "1.0.1",
   "description": "Fullscreen wallpaper preview with smart caching and keyboard navigation for Wallhaven",
-  "permissions": ["storage"],
+  "permissions": ["storage", "downloads"],
   "host_permissions": ["https://wallhaven.cc/*"],
   "content_scripts": [
     {

@@ -4,7 +4,7 @@
 chrome.runtime.onInstalled.addListener(() => {
   chrome.storage.sync.get(null, (existingSettings) => {
     const defaults = {
-      prefetchAhead: 8,
+      prefetchAhead: 15,
       prefetchBehind: 2,
       updateInterval: 500,
       uiPosition: 'bottom-left',
@@ -28,4 +28,22 @@ chrome.runtime.onInstalled.addListener(() => {
       });
     }
   });
+});
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (!message || message.type !== 'download-wallpaper') return;
+  const url = message.url;
+  const filename = message.filename;
+  if (!url || !filename) {
+    sendResponse({ ok: false, error: 'missing-params' });
+    return;
+  }
+  chrome.downloads.download({ url, filename, saveAs: false }, (downloadId) => {
+    if (chrome.runtime.lastError || !downloadId) {
+      sendResponse({ ok: false, error: chrome.runtime.lastError?.message || 'download-failed' });
+      return;
+    }
+    sendResponse({ ok: true, downloadId });
+  });
+  return true;
 });
