@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Wallhaven Fullscreen Preview
 // @namespace    http://tampermonkey.net/
-// @version      1.2.4
+// @version      1.2.5
 // @description  Fullscreen wallpaper preview with arrow key navigation and favorite hotkey for all Wallhaven pages
 // @author       You
 // @match        https://wallhaven.cc/*
@@ -743,18 +743,18 @@
     function buildIndicatorElements(container, footerText) {
         container.innerHTML = `
             <div style="display: flex; align-items: center; gap: 12px; font-size: 11px;">
-                <span style="color: #fff; font-weight: bold;">
+                <span style="color: #fff; font-weight: bold; min-width: 50px;">
                     <span class="wh-cur-value">0</span><span style="opacity: 0.5;">/</span><span class="wh-cur-total">0</span><span class="wh-cur-state" style="margin-left: 2px; font-size: 12px;">-</span>
                 </span>
                 <span style="color: #fff; opacity: 0.3;">|</span>
-                <span class="wh-speed" style="color: #4fc3f7; font-weight: 500;">DL 0.0 MB/s</span>
-                <span class="wh-dl-total" style="color: #aaa;">Total: 0.0MB</span>
+                <span class="wh-speed" style="color: #4fc3f7; font-weight: 500; min-width: 95px; display: inline-block;">DL 0.0 MB/s</span>
+                <span class="wh-dl-total" style="color: #aaa; min-width: 105px; display: inline-block;">Total: 0.0MB</span>
                 <span style="color: #fff; opacity: 0.3;">|</span>
-                <span style="color: #aaa;">RAM: <span class="wh-ram">0</span>MB</span>
+                <span style="color: #aaa; min-width: 65px; display: inline-block;">RAM: <span class="wh-ram">0</span>MB</span>
                 <span style="color: #fff; opacity: 0.3;">|</span>
-                <span style="color: #aaa;">C:<span class="wh-cached">0</span></span>
-                <span style="color: #aaa;">F:<span class="wh-ahead">0</span></span>
-                <span style="color: #aaa;">B:<span class="wh-behind">0</span></span>
+                <span style="color: #aaa; min-width: 30px; display: inline-block;">C:<span class="wh-cached">0</span></span>
+                <span style="color: #aaa; min-width: 30px; display: inline-block;">F:<span class="wh-ahead">0</span></span>
+                <span style="color: #aaa; min-width: 30px; display: inline-block;">B:<span class="wh-behind">0</span></span>
                 <span class="wh-dl-pulse" style="animation: whTechPulse 0.8s steps(2, end) infinite; display: none; color: #4fc3f7; margin-left: 8px;">●</span>
                 <span style="flex: 1;"></span>
                 <span style="font-size: 9px; opacity: 0.5; color: #ccc;">${footerText}</span>
@@ -788,7 +788,7 @@
             ${pos.bottom ? `bottom: ${pos.bottom};` : ''}
             ${pos.left ? `left: ${pos.left};` : ''}
             ${pos.right ? `right: ${pos.right};` : ''}
-            background: rgba(0, 0, 0, 0.85);
+            background: rgba(0, 0, 0, 0.7);
             color: #fff;
             padding: 6px 16px;
             border-radius: 20px;
@@ -800,6 +800,7 @@
             border: 1px solid rgba(255, 255, 255, 0.15);
             min-width: 600px;
             backdrop-filter: blur(${settings.backdropBlur}px);
+            -webkit-backdrop-filter: blur(${settings.backdropBlur}px);
         `;
         progressElements = buildIndicatorElements(progressIndicator, 'V: View | <- -> Navigate | P: Hide');
         document.body.appendChild(progressIndicator);
@@ -1164,7 +1165,7 @@
             color: #fff;
             font-size: 11px;
             text-align: left;
-            background: rgba(0, 0, 0, 0.85);
+            background: rgba(0, 0, 0, 0.7);
             padding: 6px 16px;
             border-radius: 20px;
             font-family: 'Consolas', 'Monaco', 'Courier New', monospace;

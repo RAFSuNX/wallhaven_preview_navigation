@@ -8,7 +8,8 @@ const defaults = {
     autoShowIndicator: true,
     backdropBlur: 10,
     notificationDuration: 2000,
-    memoryPerImage: 3.5
+    memoryPerImage: 3.5,
+    showKeyboardHints: true
 };
 
 // Load settings and populate form
@@ -29,6 +30,7 @@ function loadSettings() {
         document.getElementById('backdropBlur').value = settings.backdropBlur;
         document.getElementById('backdropBlur-value').textContent = settings.backdropBlur;
         document.getElementById('autoShowIndicator').checked = settings.autoShowIndicator;
+        document.getElementById('showKeyboardHints').checked = settings.showKeyboardHints;
 
         // Advanced tab
         document.getElementById('updateInterval').value = settings.updateInterval;
@@ -49,6 +51,7 @@ function saveSettings() {
         uiPosition: document.getElementById('uiPosition').value,
         backdropBlur: parseInt(document.getElementById('backdropBlur').value),
         autoShowIndicator: document.getElementById('autoShowIndicator').checked,
+        showKeyboardHints: document.getElementById('showKeyboardHints').checked,
         updateInterval: parseInt(document.getElementById('updateInterval').value),
         notificationDuration: parseInt(document.getElementById('notificationDuration').value)
     };
@@ -117,8 +120,9 @@ function setupOtherInputs() {
     // Select dropdown
     document.getElementById('uiPosition').addEventListener('change', saveSettings);
 
-    // Checkbox
+    // Checkboxes
     document.getElementById('autoShowIndicator').addEventListener('change', saveSettings);
+    document.getElementById('showKeyboardHints').addEventListener('change', saveSettings);
 
     // Reset button
     document.getElementById('resetButton').addEventListener('click', resetToDefaults);
