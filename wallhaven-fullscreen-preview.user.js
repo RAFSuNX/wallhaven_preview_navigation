@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Wallhaven Fullscreen Preview
 // @namespace    http://tampermonkey.net/
-// @version      1.0.9
+// @version      1.1.1
 // @description  Fullscreen wallpaper preview with arrow key navigation and favorite hotkey for all Wallhaven pages
 // @author       You
 // @match        https://wallhaven.cc/*
@@ -22,7 +22,7 @@
         memoryPerImage: 3.5
     };
 
-    const MAX_CONCURRENT_DOWNLOADS = 1;
+    const MAX_CONCURRENT_DOWNLOADS = 6;
 
     function debounce(func, wait) {
         let timeout;
@@ -39,6 +39,8 @@
     let currentIndex = 0;
     let lastHighlightedIndex = -1;
     let lastDisplayedIndex = -1;
+    let pendingPrimaryId = null;
+    let displayOverrideIndex = -1;
     let wallpapers = [];
     let fullscreenMode = false;
     let coverMode = false;
@@ -426,11 +428,12 @@
     }
 
     function processPrefetchQueue() {
-        if (priorityDownloadId !== null) {
-            return;
-        }
+        // Reserve 2 slots for priority downloads when one is active, otherwise use all slots
         const maxDownloads = getCurrentMaxDownloads();
-        while (activePrefetches < maxDownloads && prefetchQueue.length > 0) {
+        const reservedSlots = priorityDownloadId !== null ? 2 : 0;
+        const availableSlots = maxDownloads - reservedSlots;
+
+        while (activePrefetches < availableSlots && prefetchQueue.length > 0) {
             const wallpaper = prefetchQueue.shift();
             queuedPrefetch.delete(wallpaper.id);
             inFlight.add(wallpaper.id);
@@ -1141,6 +1144,22 @@
         }
     }
 
+    function findNextCachedIndex(startIndex) {
+        for (let i = startIndex + 1; i < wallpapers.length; i++) {
+            const wp = wallpapers[i];
+            if (wp && imageCache.has(wp.id)) {
+                return i;
+            }
+        }
+        for (let i = startIndex - 1; i >= 0; i--) {
+            const wp = wallpapers[i];
+            if (wp && imageCache.has(wp.id)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
     // Update fullscreen image
     function updateFullscreenImage(forceReload = false) {
         if (!fullscreenOverlay || wallpapers.length === 0) return;
@@ -1175,24 +1194,35 @@
             img.style.display = 'block';
             lastDisplayedIndex = currentIndex;
             touchCacheEntry(currentWallpaper.id);
+            pendingPrimaryId = null;
+            displayOverrideIndex = -1;
             return;
         }
 
-        if (imageCache.has(currentWallpaper.id)) {
-            const entry = imageCache.get(currentWallpaper.id);
-            img.src = entry.url;
-            if (bgImg) bgImg.src = entry.url;
-            loader.style.display = 'none';
-            img.style.display = 'block';
-            lastDisplayedIndex = currentIndex;
-            touchCacheEntry(currentWallpaper.id);
-            return;
-        }
+        // Image not cached - set pending and try to show fallback
+        pendingPrimaryId = currentWallpaper.id;
 
-        img.style.display = 'none';
-        loader.style.display = 'block';
-        loader.textContent = 'Loading...';
-        scheduleLoaderCheck();
+        // Find nearest cached image to show as fallback
+        const overrideIndex = findNextCachedIndex(currentIndex);
+        if (overrideIndex >= 0) {
+            displayOverrideIndex = overrideIndex;
+            const overrideEntry = imageCache.get(wallpapers[overrideIndex].id);
+            if (overrideEntry) {
+                img.src = overrideEntry.url;
+                if (bgImg) bgImg.src = overrideEntry.url;
+                loader.style.display = 'none';
+                img.style.display = 'block';
+                lastDisplayedIndex = overrideIndex;
+                touchCacheEntry(wallpapers[overrideIndex].id);
+            }
+        } else {
+            // No cached images found - show loader
+            displayOverrideIndex = -1;
+            img.style.display = 'none';
+            loader.style.display = 'block';
+            loader.textContent = 'Loading...';
+            scheduleLoaderCheck();
+        }
 
         if (priorityDownloadId !== null && priorityDownloadId !== currentWallpaper.id) {
             priorityDownloadId = currentWallpaper.id;
@@ -1220,13 +1250,18 @@
         downloadPromise.then((entry) => {
             if (!entry) return;
             setCacheEntry(currentWallpaper.id, entry);
-            if (wallpapers[currentIndex]?.id === currentWallpaper.id) {
+            if (
+                pendingPrimaryId === currentWallpaper.id &&
+                wallpapers[currentIndex]?.id === currentWallpaper.id
+            ) {
                 img.src = entry.url;
                 if (bgImg) bgImg.src = entry.url;
                 loader.style.display = 'none';
                 img.style.display = 'block';
                 lastDisplayedIndex = currentIndex;
                 updateProgressIndicator();
+                displayOverrideIndex = -1;
+                pendingPrimaryId = null;
             }
         }).finally(() => {
             inFlight.delete(currentWallpaper.id);
@@ -1273,6 +1308,8 @@
         }
         fullscreenElements = null;
         lastDisplayedIndex = -1;
+        pendingPrimaryId = null;
+        displayOverrideIndex = -1;
 
         // Clear fullscreen update interval
         if (fullscreenUpdateInterval) {
