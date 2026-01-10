@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Wallhaven Fullscreen Preview
 // @namespace    http://tampermonkey.net/
-// @version      1.1.1
+// @version      1.2.0
 // @description  Fullscreen wallpaper preview with arrow key navigation and favorite hotkey for all Wallhaven pages
 // @author       You
 // @match        https://wallhaven.cc/*
@@ -19,10 +19,17 @@
         autoShowIndicator: true,
         backdropBlur: 10,
         notificationDuration: 2000,
-        memoryPerImage: 3.5
+        memoryPerImage: 3.5,
+        maxCacheSize: 50, // Maximum images to cache
+        adaptiveDownloads: true, // Adjust concurrent downloads based on speed
+        hoverPrefetch: true, // Prefetch on hover
+        rapidNavigationBoost: true // Boost downloads during rapid navigation
     };
 
     const MAX_CONCURRENT_DOWNLOADS = 6;
+    const MAX_CONCURRENT_DOWNLOADS_BOOST = 10;
+    const MIN_CONCURRENT_DOWNLOADS = 6;
+    const FAST_CONNECTION_THRESHOLD = 5; // MB/s
 
     function debounce(func, wait) {
         let timeout;
@@ -61,6 +68,14 @@
     let lastHoverIndex = -1;
     let fullscreenUpdateInterval = null;
     let loaderCheckTimeout = null;
+
+    // Navigation tracking for adaptive prefetching
+    let navigationDirection = 0; // 1 = forward, -1 = backward, 0 = unknown
+    let navigationHistory = [];
+    let lastNavigationTime = 0;
+    let rapidNavigationActive = false;
+    let rapidNavigationTimeout = null;
+    let currentMaxDownloads = MAX_CONCURRENT_DOWNLOADS;
 
     // Live stats tracking
     let downloadStats = {
@@ -284,6 +299,14 @@
             currentIndex = index;
             highlightCurrentWallpaper();
         }
+
+        // Hover prefetch: start downloading full image when user hovers
+        if (settings.hoverPrefetch && index >= 0 && index < wallpapers.length) {
+            const wp = wallpapers[index];
+            if (wp && !imageCache.has(wp.id) && !inFlight.has(wp.id) && !queuedPrefetch.has(wp.id)) {
+                enqueuePrefetch(wp);
+            }
+        }
     }
 
     function handleHoverLeave(index) {
@@ -364,14 +387,27 @@
         return positions[position] || positions['bottom-left'];
     }
 
-    // Prefetch images based on user position
+    // Prefetch images based on user position (direction-aware)
     function prefetchImages() {
         if (prefetchInProgress) return;
         prefetchInProgress = true;
 
         const indices = [];
-        const prefetchAhead = settings.prefetchAhead;
-        const prefetchBehind = settings.prefetchBehind;
+        let prefetchAhead = settings.prefetchAhead;
+        let prefetchBehind = settings.prefetchBehind;
+
+        // Direction-aware prefetching: boost in direction of travel
+        if (rapidNavigationActive && navigationDirection === 1) {
+            prefetchAhead = 25; // Boost forward
+            prefetchBehind = 1; // Reduce backward
+        } else if (rapidNavigationActive && navigationDirection === -1) {
+            prefetchAhead = 1; // Reduce forward
+            prefetchBehind = 10; // Boost backward
+        } else if (navigationDirection === 1) {
+            prefetchAhead = 20; // Slight boost forward
+        } else if (navigationDirection === -1) {
+            prefetchBehind = 5; // Slight boost backward
+        }
 
         indices.push(currentIndex);
 
@@ -398,6 +434,7 @@
 
         // console.log(`[Wallhaven Fullscreen] Prefetching ${newFetches} new images around index ${currentIndex + 1}, cache size: ${imageCache.size}/${wallpapers.length}`);
 
+        enforceCacheLimit();
         evictOutsideRange(prefetchAhead, prefetchBehind);
 
         const remainingWallpapers = wallpapers.length - currentIndex;
@@ -424,7 +461,49 @@
     }
 
     function getCurrentMaxDownloads() {
-        return MAX_CONCURRENT_DOWNLOADS;
+        if (settings.adaptiveDownloads && downloadStats.currentSpeed > FAST_CONNECTION_THRESHOLD) {
+            return Math.min(MAX_CONCURRENT_DOWNLOADS_BOOST, currentMaxDownloads);
+        }
+        if (rapidNavigationActive && settings.rapidNavigationBoost) {
+            return MAX_CONCURRENT_DOWNLOADS_BOOST;
+        }
+        return currentMaxDownloads;
+    }
+
+    function updateNavigationDirection(newIndex, oldIndex) {
+        const direction = newIndex > oldIndex ? 1 : (newIndex < oldIndex ? -1 : 0);
+        const now = Date.now();
+
+        navigationHistory.push({ direction, time: now });
+        if (navigationHistory.length > 5) {
+            navigationHistory.shift();
+        }
+
+        // Detect navigation direction from recent history
+        const recentDirections = navigationHistory.slice(-3).map(h => h.direction);
+        if (recentDirections.every(d => d === 1)) {
+            navigationDirection = 1; // Moving forward
+        } else if (recentDirections.every(d => d === -1)) {
+            navigationDirection = -1; // Moving backward
+        } else {
+            navigationDirection = 0; // Mixed/unknown
+        }
+
+        // Detect rapid navigation (3+ moves within 2 seconds)
+        const recentMoves = navigationHistory.filter(h => now - h.time < 2000);
+        if (recentMoves.length >= 3 && settings.rapidNavigationBoost) {
+            if (!rapidNavigationActive) {
+                rapidNavigationActive = true;
+                currentMaxDownloads = MAX_CONCURRENT_DOWNLOADS_BOOST;
+            }
+            clearTimeout(rapidNavigationTimeout);
+            rapidNavigationTimeout = setTimeout(() => {
+                rapidNavigationActive = false;
+                currentMaxDownloads = MAX_CONCURRENT_DOWNLOADS;
+            }, 3000);
+        }
+
+        lastNavigationTime = now;
     }
 
     function processPrefetchQueue() {
@@ -480,6 +559,20 @@
         const entry = imageCache.get(id);
         if (entry) {
             entry.lastUsed = Date.now();
+        }
+    }
+
+    function enforceCacheLimit() {
+        if (imageCache.size <= settings.maxCacheSize) return;
+
+        // LRU eviction: remove least recently used entries
+        const entries = Array.from(imageCache.entries())
+            .map(([id, entry]) => ({ id, lastUsed: entry.lastUsed }))
+            .sort((a, b) => a.lastUsed - b.lastUsed);
+
+        const toRemove = imageCache.size - settings.maxCacheSize;
+        for (let i = 0; i < toRemove; i++) {
+            imageCache.delete(entries[i].id);
         }
     }
 
@@ -912,6 +1005,7 @@
     // Navigate to next wallpaper
     function navigateNext() {
         if (wallpapers.length === 0) return;
+        const oldIndex = currentIndex;
         currentIndex = currentIndex + 1;
 
         // Don't wrap around, stop at the end
@@ -922,6 +1016,7 @@
             return;
         }
 
+        updateNavigationDirection(currentIndex, oldIndex);
         highlightCurrentWallpaper(true); // Force scroll into view for arrow key navigation
         prefetchImages(); // Prefetch next images
 
@@ -936,7 +1031,9 @@
     // Navigate to previous wallpaper
     function navigatePrev() {
         if (wallpapers.length === 0) return;
+        const oldIndex = currentIndex;
         currentIndex = Math.max(0, currentIndex - 1);
+        updateNavigationDirection(currentIndex, oldIndex);
         highlightCurrentWallpaper(true); // Force scroll into view for arrow key navigation
         prefetchImages(); // Prefetch surrounding images
     }
@@ -1199,29 +1296,38 @@
             return;
         }
 
-        // Image not cached - set pending and try to show fallback
+        // Image not cached - set pending and show fallback
         pendingPrimaryId = currentWallpaper.id;
 
-        // Find nearest cached image to show as fallback
-        const overrideIndex = findNextCachedIndex(currentIndex);
-        if (overrideIndex >= 0) {
-            displayOverrideIndex = overrideIndex;
-            const overrideEntry = imageCache.get(wallpapers[overrideIndex].id);
-            if (overrideEntry) {
-                img.src = overrideEntry.url;
-                if (bgImg) bgImg.src = overrideEntry.url;
-                loader.style.display = 'none';
-                img.style.display = 'block';
-                lastDisplayedIndex = overrideIndex;
-                touchCacheEntry(wallpapers[overrideIndex].id);
-            }
+        // Priority 1: Show thumbnail of current image (instant!)
+        if (currentWallpaper.thumbUrl) {
+            img.src = currentWallpaper.thumbUrl;
+            if (bgImg) bgImg.src = currentWallpaper.thumbUrl;
+            loader.style.display = 'none';
+            img.style.display = 'block';
+            displayOverrideIndex = -2; // -2 means showing thumbnail
         } else {
-            // No cached images found - show loader
-            displayOverrideIndex = -1;
-            img.style.display = 'none';
-            loader.style.display = 'block';
-            loader.textContent = 'Loading...';
-            scheduleLoaderCheck();
+            // Priority 2: Find nearest cached full-res image
+            const overrideIndex = findNextCachedIndex(currentIndex);
+            if (overrideIndex >= 0) {
+                displayOverrideIndex = overrideIndex;
+                const overrideEntry = imageCache.get(wallpapers[overrideIndex].id);
+                if (overrideEntry) {
+                    img.src = overrideEntry.url;
+                    if (bgImg) bgImg.src = overrideEntry.url;
+                    loader.style.display = 'none';
+                    img.style.display = 'block';
+                    lastDisplayedIndex = overrideIndex;
+                    touchCacheEntry(wallpapers[overrideIndex].id);
+                }
+            } else {
+                // Priority 3: Show loader (no fallback available)
+                displayOverrideIndex = -1;
+                img.style.display = 'none';
+                loader.style.display = 'block';
+                loader.textContent = 'Loading...';
+                scheduleLoaderCheck();
+            }
         }
 
         if (priorityDownloadId !== null && priorityDownloadId !== currentWallpaper.id) {
