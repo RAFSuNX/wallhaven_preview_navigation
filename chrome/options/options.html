@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wallhaven Fullscreen Preview - Settings</title>
+    <link rel="stylesheet" href="options.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Wallhaven Fullscreen Preview</h1>
+            <p class="subtitle">Configure your browsing experience</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab-button active" data-tab="performance">Performance</button>
+            <button class="tab-button" data-tab="ui">UI & Display</button>
+            <button class="tab-button" data-tab="advanced">Advanced</button>
+        </div>
+
+        <div class="tab-content active" id="performance">
+            <h2>Performance Settings</h2>
+            <p class="tab-description">Control caching and memory usage for optimal browsing speed</p>
+
+            <div class="setting-group">
+                <div class="setting">
+                    <label for="prefetchAhead">Images to cache ahead</label>
+                    <div class="setting-control">
+                        <input type="range" id="prefetchAhead" min="1" max="20" value="8">
+                        <span class="value" id="prefetchAhead-value">8</span>
+                    </div>
+                    <p class="description">More = faster forward browsing (default: 8)</p>
+                </div>
+
+                <div class="setting">
+                    <label for="prefetchBehind">Images to cache behind</label>
+                    <div class="setting-control">
+                        <input type="range" id="prefetchBehind" min="0" max="10" value="2">
+                        <span class="value" id="prefetchBehind-value">2</span>
+                    </div>
+                    <p class="description">More = faster backward browsing (default: 2)</p>
+                </div>
+
+                <div class="setting">
+                    <label for="memoryPerImage">Memory per image (MB)</label>
+                    <div class="setting-control">
+                        <input type="range" id="memoryPerImage" min="2" max="8" step="0.5" value="3.5">
+                        <span class="value" id="memoryPerImage-value">3.5</span>
+                    </div>
+                    <p class="description">Affects RAM usage calculation accuracy (default: 3.5)</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-content" id="ui">
+            <h2>UI & Display Settings</h2>
+            <p class="tab-description">Customize the appearance and position of the status indicator</p>
+
+            <div class="setting-group">
+                <div class="setting">
+                    <label for="uiPosition">Indicator position</label>
+                    <div class="setting-control">
+                        <select id="uiPosition">
+                            <option value="bottom-left">Bottom Left</option>
+                            <option value="bottom-right">Bottom Right</option>
+                            <option value="top-left">Top Left</option>
+                            <option value="top-right">Top Right</option>
+                        </select>
+                    </div>
+                    <p class="description">Screen corner for status indicator (default: Bottom Left)</p>
+                </div>
+
+                <div class="setting">
+                    <label for="backdropBlur">Backdrop blur (px)</label>
+                    <div class="setting-control">
+                        <input type="range" id="backdropBlur" min="0" max="20" value="10">
+                        <span class="value" id="backdropBlur-value">10</span>
+                    </div>
+                    <p class="description">Glass effect intensity behind indicator (default: 10)</p>
+                </div>
+
+                <div class="setting">
+                    <label for="autoShowIndicator">Auto-show indicator</label>
+                    <div class="setting-control">
+                        <label class="switch">
+                            <input type="checkbox" id="autoShowIndicator" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <p class="description">Show indicator on page load (uncheck to hide until pressing P)</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-content" id="advanced">
+            <h2>Advanced Settings</h2>
+            <p class="tab-description">Fine-tune performance and notification behavior</p>
+
+            <div class="setting-group">
+                <div class="setting">
+                    <label for="updateInterval">Live update interval (ms)</label>
+                    <div class="setting-control">
+                        <input type="range" id="updateInterval" min="100" max="2000" step="100" value="500">
+                        <span class="value" id="updateInterval-value">500</span>
+                    </div>
+                    <p class="description">How often stats refresh (lower = more CPU usage, default: 500)</p>
+                </div>
+
+                <div class="setting">
+                    <label for="notificationDuration">Notification duration (ms)</label>
+                    <div class="setting-control">
+                        <input type="range" id="notificationDuration" min="500" max="5000" step="500" value="2000">
+                        <span class="value" id="notificationDuration-value">2000</span>
+                    </div>
+                    <p class="description">How long messages stay visible (default: 2000)</p>
+                </div>
+            </div>
+
+            <div class="reset-section">
+                <button id="resetButton" class="reset-button">Reset All to Defaults</button>
+                <p class="reset-description">Restore all settings to their default values</p>
+            </div>
+        </div>
+
+        <div class="save-indicator" id="saveIndicator">
+            Settings saved!
+        </div>
+    </div>
+
+    <script src="options.js"></script>
+</body>
+</html>

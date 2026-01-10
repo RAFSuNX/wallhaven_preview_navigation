@@ -19,6 +19,16 @@
     let progressIndicator = null;
     let prefetchInProgress = false;
     let hoveredIndex = -1;
+    let fullscreenUpdateInterval = null;
+
+    // Live stats tracking
+    let downloadStats = {
+        activeDownloads: 0,
+        totalBytesDownloaded: 0,
+        currentSpeed: 0,
+        speedSamples: [],
+        lastUpdateTime: Date.now()
+    };
 
     // Initialize the script
     function init() {
@@ -27,6 +37,33 @@
         addKeyboardListeners();
         highlightCurrentWallpaper();
         showInitNotification();
+        startLiveUpdates();
+    }
+
+    // Start live updates for status indicator (lightweight)
+    function startLiveUpdates() {
+        // Update every 500ms when downloads are active, less frequently when idle
+        setInterval(() => {
+            if (progressIndicator && progressIndicator.style.display !== 'none') {
+                // Only update if there are active downloads or speed changed
+                if (downloadStats.activeDownloads > 0 || downloadStats.speedSamples.length > 0) {
+                    updateProgressIndicator();
+                }
+
+                // Decay speed to 0 if no recent downloads
+                if (downloadStats.activeDownloads === 0 && downloadStats.speedSamples.length > 0) {
+                    const timeSinceLastUpdate = Date.now() - downloadStats.lastUpdateTime;
+                    if (timeSinceLastUpdate > 2000) {
+                        // Fade out speed after 2 seconds of inactivity
+                        downloadStats.currentSpeed *= 0.7;
+                        if (downloadStats.currentSpeed < 0.1) {
+                            downloadStats.speedSamples = [];
+                            downloadStats.currentSpeed = 0;
+                        }
+                    }
+                }
+            }
+        }, 500); // Update twice per second
     }
 
     // Show initialization notification
@@ -211,8 +248,8 @@
         prefetchInProgress = true;
 
         const indices = [];
-        const prefetchAhead = 5;  // Only cache 5 images ahead
-        const prefetchBehind = 5; // Only cache 5 images behind
+        const prefetchAhead = 8;  // Cache 8 images ahead (forward browsing priority)
+        const prefetchBehind = 2; // Cache 2 images behind (less common)
 
         // Current image (highest priority)
         indices.push(currentIndex);
@@ -259,30 +296,83 @@
         prefetchInProgress = false;
     }
 
-    // Try to load image with fallback URLs
+    // Try to load image with fallback URLs (preloads actual image into memory)
     function tryLoadImage(wallpaper, urlIndex = 0) {
         if (urlIndex >= wallpaper.fullUrls.length) {
             console.log(`[Wallhaven Fullscreen] All URLs failed for ${wallpaper.id}, using thumb`);
-            imageCache[wallpaper.id] = wallpaper.thumbUrl;
-            updateProgressIndicator();
+            // Preload thumbnail as fallback
+            const thumbImg = new Image();
+            const startTime = Date.now();
+            downloadStats.activeDownloads++;
+
+            thumbImg.onload = function() {
+                downloadStats.activeDownloads--;
+                trackDownloadComplete(startTime, thumbImg);
+                imageCache[wallpaper.id] = { url: wallpaper.thumbUrl, image: thumbImg };
+                updateProgressIndicator();
+            };
+            thumbImg.onerror = function() {
+                downloadStats.activeDownloads--;
+            };
+            thumbImg.src = wallpaper.thumbUrl;
             return;
         }
 
         const url = wallpaper.fullUrls[urlIndex];
         const img = new Image();
+        const startTime = Date.now();
+        downloadStats.activeDownloads++;
 
         img.onload = function() {
-            console.log(`[Wallhaven Fullscreen] Successfully loaded ${wallpaper.id} from ${url}`);
-            imageCache[wallpaper.id] = url;
+            downloadStats.activeDownloads--;
+            trackDownloadComplete(startTime, img);
+            console.log(`[Wallhaven Fullscreen] Successfully preloaded full-res ${wallpaper.id} from ${url}`);
+            // Store both URL and the actual Image object in memory
+            imageCache[wallpaper.id] = { url: url, image: img };
             updateProgressIndicator();
         };
 
         img.onerror = function() {
+            downloadStats.activeDownloads--;
             console.log(`[Wallhaven Fullscreen] Failed to load ${url}, trying next...`);
             tryLoadImage(wallpaper, urlIndex + 1);
         };
 
+        // Actually download and cache the full-resolution image
         img.src = url;
+    }
+
+    // Track download completion and calculate speed
+    function trackDownloadComplete(startTime, img) {
+        const endTime = Date.now();
+        const duration = (endTime - startTime) / 1000; // seconds
+
+        // Estimate image size (rough calculation based on dimensions)
+        let estimatedBytes = 0;
+        if (img.naturalWidth && img.naturalHeight) {
+            const pixels = img.naturalWidth * img.naturalHeight;
+            // Rough estimate: JPEG compression ~3 bytes per pixel
+            estimatedBytes = pixels * 3;
+        } else {
+            // Fallback estimate: 3.5MB average
+            estimatedBytes = 3.5 * 1024 * 1024;
+        }
+
+        downloadStats.totalBytesDownloaded += estimatedBytes;
+
+        // Calculate speed for this download
+        const speedMBps = (estimatedBytes / (1024 * 1024)) / duration;
+
+        // Keep last 5 samples for smoothing
+        downloadStats.speedSamples.push(speedMBps);
+        if (downloadStats.speedSamples.length > 5) {
+            downloadStats.speedSamples.shift();
+        }
+
+        // Calculate average speed
+        const avgSpeed = downloadStats.speedSamples.reduce((a, b) => a + b, 0) / downloadStats.speedSamples.length;
+        downloadStats.currentSpeed = avgSpeed;
+        downloadStats.lastUpdateTime = Date.now();
     }
 
     // Show progress indicator
@@ -293,17 +383,21 @@
         progressIndicator.style.cssText = `
             position: fixed;
             bottom: 20px;
-            right: 20px;
-            background: rgba(0, 0, 0, 0.8);
-            color: white;
-            padding: 10px 20px;
-            border-radius: 5px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.9);
+            color: #fff;
+            padding: 8px 22px;
+            border-radius: 4px;
             z-index: 9999998;
-            font-family: Arial, sans-serif;
-            font-size: 14px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 11px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255,255,255,0.1);
+            line-height: 1.4;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            min-width: 200px;
+            backdrop-filter: blur(10px);
         `;
-        progressIndicator.textContent = 'Prefetching images: 0%';
+        progressIndicator.innerHTML = '<div style="opacity: 0.7; color: #fff;">INIT...</div>';
         document.body.appendChild(progressIndicator);
     }
 
@@ -316,21 +410,69 @@
 
         const cached = Object.keys(imageCache).length;
         const total = wallpapers.length;
-        const percentage = total > 0 ? Math.round((cached / total) * 100) : 0;
 
-        // Calculate how many images ahead of current position are cached (next 5)
-        const aheadCached = [];
-        for (let i = currentIndex; i < Math.min(currentIndex + 6, wallpapers.length); i++) {
+        // Calculate how many images ahead of current position are cached
+        let aheadCached = 0;
+        let behindCached = 0;
+
+        // Count ahead (next 9 including current)
+        for (let i = currentIndex; i < Math.min(currentIndex + 9, wallpapers.length); i++) {
             if (wallpapers[i] && imageCache[wallpapers[i].id]) {
-                aheadCached.push(i);
+                aheadCached++;
             }
         }
 
-        const aheadTotal = Math.min(6, wallpapers.length - currentIndex);
-        progressIndicator.textContent = `Pos: ${currentIndex + 1}/${total} | Cached: ${cached} | Next: ${aheadCached.length}/${aheadTotal}`;
+        // Count behind (previous 2)
+        for (let i = Math.max(0, currentIndex - 2); i < currentIndex; i++) {
+            if (wallpapers[i] && imageCache[wallpapers[i].id]) {
+                behindCached++;
+            }
+        }
 
-        // Don't auto-hide anymore since we're continuously loading
-        // Only hide if user manually requests it or explicitly clicks
+        const currentCached = wallpapers[currentIndex] && imageCache[wallpapers[currentIndex].id] ? '✓' : '○';
+
+        // Calculate approximate memory usage (rough estimate)
+        const estimatedMemoryMB = Math.round(cached * 3.5); // ~3.5MB per full-res image average
+
+        // Format download speed
+        const speedDisplay = downloadStats.activeDownloads > 0
+            ? `<span style="font-weight: bold;">↓${downloadStats.currentSpeed.toFixed(1)}</span>`
+            : `<span style="opacity: 0.3;">0.0</span>`;
+
+        // Format total downloaded
+        const totalMB = (downloadStats.totalBytesDownloaded / (1024 * 1024)).toFixed(1);
+
+        // Show active downloads indicator (green pulse when active)
+        const downloadingIndicator = downloadStats.activeDownloads > 0
+            ? `<span style="color: #00ff88; animation: techPulse 1s infinite;">▸</span>`
+            : '';
+
+        progressIndicator.innerHTML = `
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px;">
+                <span style="color: #fff; font-weight: bold; letter-spacing: 0.5px;">${currentIndex + 1}<span style="opacity: 0.5;">/${total}</span></span>
+                <span style="font-size: 14px; color: ${currentCached === '✓' ? '#fff' : '#888'};">${currentCached}</span>
+                ${downloadingIndicator}
+            </div>
+            <div style="display: flex; gap: 8px; font-size: 10px; opacity: 0.8; margin-bottom: 2px;">
+                <span style="color: #ddd;">C:${cached}</span>
+                <span style="color: #ddd;">↑${aheadCached}</span>
+                <span style="color: #ddd;">↓${behindCached}</span>
+                <span style="color: #ddd;">RAM:${estimatedMemoryMB}MB</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 10px; padding: 2px 0; border-top: 1px solid rgba(255,255,255,0.2); border-bottom: 1px solid rgba(255,255,255,0.2);">
+                <span style="color: #fff;">${speedDisplay} MB/s</span>
+                <span style="color: #888; opacity: 0.7;">DL:${totalMB}MB</span>
+            </div>
+            <div style="font-size: 9px; opacity: 0.4; margin-top: 3px; color: #ccc; text-align: center; letter-spacing: 0.3px;">
+                V: View | ← → Navigate | P: Hide
+            </div>
+            <style>
+                @keyframes techPulse {
+                    0%, 100% { opacity: 1; transform: scale(1); }
+                    50% { opacity: 0.5; transform: scale(1.2); }
+                }
+            </style>
+        `;
     }
 
     // Toggle progress indicator visibility
@@ -338,11 +480,14 @@
         if (!progressIndicator) {
             showProgressIndicator();
             updateProgressIndicator();
-            showNotification('Progress indicator shown (Press P to toggle)', 1500);
+            showNotification('Status indicator shown (Press P to toggle)', 1500);
+        } else if (progressIndicator.style.display === 'none') {
+            progressIndicator.style.display = 'block';
+            updateProgressIndicator();
+            showNotification('Status indicator shown (Press P to toggle)', 1500);
         } else {
-            progressIndicator.remove();
-            progressIndicator = null;
-            showNotification('Progress indicator hidden (Press P to toggle)', 1500);
+            progressIndicator.style.display = 'none';
+            showNotification('Status indicator hidden (Press P to toggle)', 1500);
         }
     }
 
@@ -443,7 +588,7 @@
         wallpapers.forEach((wp, index) => {
             if (wp.element) {
                 if (index === currentIndex) {
-                    wp.element.style.outline = '3px solid #4CAF50';
+                    wp.element.style.outline = '1px solid #fff';
                     wp.element.style.outlineOffset = '2px';
 
                     // Only scroll into view when using arrow keys, not on hover
@@ -481,8 +626,24 @@
 
         console.log(`[Wallhaven Fullscreen] Entering fullscreen with ${wallpapers.length} wallpapers`);
         fullscreenMode = true;
+
+        // Hide progress indicator when entering fullscreen
+        if (progressIndicator) {
+            progressIndicator.style.display = 'none';
+        }
+
         createFullscreenOverlay();
         updateFullscreenImage();
+
+        // Start live updates for fullscreen controls
+        if (fullscreenUpdateInterval) {
+            clearInterval(fullscreenUpdateInterval);
+        }
+        fullscreenUpdateInterval = setInterval(() => {
+            if (fullscreenMode) {
+                updateFullscreenImage(); // This will update the controls with live stats
+            }
+        }, 500);
     }
 
     // Create fullscreen overlay
@@ -502,12 +663,29 @@
             flex-direction: column;
         `;
 
+        // Blurred background image (fills empty space)
+        const bgImg = document.createElement('img');
+        bgImg.id = 'fullscreen-bg-img';
+        bgImg.style.cssText = `
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: blur(40px);
+            opacity: 0.3;
+            z-index: 1;
+        `;
+
         const img = document.createElement('img');
         img.id = 'fullscreen-preview-img';
         img.style.cssText = `
             max-width: 95vw;
             max-height: 90vh;
             object-fit: contain;
+            position: relative;
+            z-index: 2;
         `;
 
         const controls = document.createElement('div');
@@ -515,22 +693,76 @@
             position: absolute;
             bottom: 20px;
             left: 20px;
-            color: white;
-            font-size: 13px;
+            color: #fff;
+            font-size: 11px;
             text-align: left;
-            background: rgba(0, 0, 0, 0.75);
-            padding: 10px 15px;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 8px 22px;
             border-radius: 4px;
-            font-family: Arial, sans-serif;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
             line-height: 1.4;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255,255,255,0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            min-width: 200px;
+            backdrop-filter: blur(10px);
         `;
+
         const cached = Object.keys(imageCache).length;
         const total = wallpapers.length;
+
+        // Calculate ahead and behind cached
+        let aheadCached = 0;
+        let behindCached = 0;
+
+        // Count ahead (next 9 including current)
+        for (let i = currentIndex; i < Math.min(currentIndex + 9, wallpapers.length); i++) {
+            if (wallpapers[i] && imageCache[wallpapers[i].id]) {
+                aheadCached++;
+            }
+        }
+
+        // Count behind (previous 2)
+        for (let i = Math.max(0, currentIndex - 2); i < currentIndex; i++) {
+            if (wallpapers[i] && imageCache[wallpapers[i].id]) {
+                behindCached++;
+            }
+        }
+
+        const currentCached = wallpapers[currentIndex] && imageCache[wallpapers[currentIndex].id] ? '✓' : '○';
+
+        // Calculate approximate memory usage
+        const estimatedMemoryMB = Math.round(cached * 3.5); // ~3.5MB per full-res image average
+
+        // Format download speed
+        const speedDisplay = downloadStats.activeDownloads > 0
+            ? `<span style="font-weight: bold;">↓${downloadStats.currentSpeed.toFixed(1)}</span>`
+            : `<span style="opacity: 0.3;">0.0</span>`;
+
+        // Format total downloaded
+        const totalMB = (downloadStats.totalBytesDownloaded / (1024 * 1024)).toFixed(1);
+
+        // Show active downloads indicator (green pulse when active)
+        const downloadingIndicator = downloadStats.activeDownloads > 0
+            ? `<span style="color: #00ff88; animation: techPulse 1s infinite;">▸</span>`
+            : '';
+
         controls.innerHTML = `
-            <div style="margin-bottom: 5px;">
-                <strong>${currentIndex + 1}/${wallpapers.length}</strong> | Cached: ${cached}/${total}
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px;">
+                <span style="color: #fff; font-weight: bold; letter-spacing: 0.5px;">${currentIndex + 1}<span style="opacity: 0.5;">/${wallpapers.length}</span></span>
+                <span style="font-size: 14px; color: ${currentCached === '✓' ? '#fff' : '#888'};">${currentCached}</span>
+                ${downloadingIndicator}
             </div>
-            <div style="font-size: 11px; opacity: 0.85;">
+            <div style="display: flex; gap: 8px; font-size: 10px; opacity: 0.8; margin-bottom: 2px;">
+                <span style="color: #ddd;">C:${cached}</span>
+                <span style="color: #ddd;">↑${aheadCached}</span>
+                <span style="color: #ddd;">↓${behindCached}</span>
+                <span style="color: #ddd;">RAM:${estimatedMemoryMB}MB</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 10px; padding: 2px 0; border-top: 1px solid rgba(255,255,255,0.2); border-bottom: 1px solid rgba(255,255,255,0.2);">
+                <span style="color: #fff;">${speedDisplay} MB/s</span>
+                <span style="color: #888; opacity: 0.7;">DL:${totalMB}MB</span>
+            </div>
+            <div style="font-size: 9px; opacity: 0.4; margin-top: 3px; color: #ccc; text-align: center; letter-spacing: 0.3px;">
                 ← → Navigate | F: Fav | ESC: Exit
             </div>
         `;
@@ -545,6 +777,7 @@
         `;
         loader.textContent = 'Loading...';
 
+        fullscreenOverlay.appendChild(bgImg);
         fullscreenOverlay.appendChild(loader);
         fullscreenOverlay.appendChild(img);
         fullscreenOverlay.appendChild(controls);
@@ -556,6 +789,7 @@
         if (!fullscreenOverlay || wallpapers.length === 0) return;
 
         const img = document.getElementById('fullscreen-preview-img');
+        const bgImg = document.getElementById('fullscreen-bg-img');
         const loader = document.getElementById('fullscreen-loader');
         const controls = document.getElementById('fullscreen-controls');
 
@@ -564,8 +798,10 @@
 
             // Check if image is already cached
             if (imageCache[currentWallpaper.id]) {
-                console.log(`[Wallhaven Fullscreen] Loading ${currentWallpaper.id} from cache`);
-                img.src = imageCache[currentWallpaper.id];
+                console.log(`[Wallhaven Fullscreen] Loading ${currentWallpaper.id} from cache (instant!)`);
+                // Use the preloaded image - instant display!
+                img.src = imageCache[currentWallpaper.id].url;
+                if (bgImg) bgImg.src = imageCache[currentWallpaper.id].url;
                 loader.style.display = 'none';
                 img.style.display = 'block';
             } else {
@@ -579,28 +815,42 @@
                     if (urlIndex >= currentWallpaper.fullUrls.length) {
                         // All URLs failed, use thumb
                         console.log(`[Wallhaven Fullscreen] All URLs failed, using thumb`);
-                        img.src = currentWallpaper.thumbUrl;
-                        imageCache[currentWallpaper.id] = currentWallpaper.thumbUrl;
+                        const thumbImg = new Image();
+                        thumbImg.onload = function() {
+                            loader.style.display = 'none';
+                            img.src = currentWallpaper.thumbUrl;
+                            if (bgImg) bgImg.src = currentWallpaper.thumbUrl;
+                            img.style.display = 'block';
+                            imageCache[currentWallpaper.id] = { url: currentWallpaper.thumbUrl, image: thumbImg };
+                            updateProgressIndicator();
+                        };
+                        thumbImg.src = currentWallpaper.thumbUrl;
                         return;
                     }
 
                     const url = currentWallpaper.fullUrls[urlIndex];
                     console.log(`[Wallhaven Fullscreen] Trying ${url}`);
 
-                    img.onload = function() {
+                    const preloadImg = new Image();
+
+                    preloadImg.onload = function() {
                         console.log(`[Wallhaven Fullscreen] Successfully loaded ${url}`);
                         loader.style.display = 'none';
+                        img.src = url;
+                        if (bgImg) bgImg.src = url;
                         img.style.display = 'block';
-                        imageCache[currentWallpaper.id] = url;
+                        // Cache the loaded image for future instant access
+                        imageCache[currentWallpaper.id] = { url: url, image: preloadImg };
+                        updateProgressIndicator();
                     };
 
-                    img.onerror = function() {
+                    preloadImg.onerror = function() {
                         console.log(`[Wallhaven Fullscreen] Failed to load ${url}`);
                         urlIndex++;
                         tryNextUrl();
                     };
 
-                    img.src = url;
+                    preloadImg.src = url;
                 };
 
                 tryNextUrl();
@@ -610,11 +860,60 @@
         if (controls) {
             const cached = Object.keys(imageCache).length;
             const total = wallpapers.length;
+
+            // Calculate ahead and behind cached
+            let aheadCached = 0;
+            let behindCached = 0;
+
+            // Count ahead (next 9 including current)
+            for (let i = currentIndex; i < Math.min(currentIndex + 9, wallpapers.length); i++) {
+                if (wallpapers[i] && imageCache[wallpapers[i].id]) {
+                    aheadCached++;
+                }
+            }
+
+            // Count behind (previous 2)
+            for (let i = Math.max(0, currentIndex - 2); i < currentIndex; i++) {
+                if (wallpapers[i] && imageCache[wallpapers[i].id]) {
+                    behindCached++;
+                }
+            }
+
+            const currentCached = wallpapers[currentIndex] && imageCache[wallpapers[currentIndex].id] ? '✓' : '○';
+
+            // Calculate approximate memory usage
+            const estimatedMemoryMB = Math.round(cached * 3.5);
+
+            // Format download speed
+            const speedDisplay = downloadStats.activeDownloads > 0
+                ? `<span style="font-weight: bold;">↓${downloadStats.currentSpeed.toFixed(1)}</span>`
+                : `<span style="opacity: 0.3;">0.0</span>`;
+
+            // Format total downloaded
+            const totalMB = (downloadStats.totalBytesDownloaded / (1024 * 1024)).toFixed(1);
+
+            // Show active downloads indicator (green pulse when active)
+            const downloadingIndicator = downloadStats.activeDownloads > 0
+                ? `<span style="color: #00ff88; animation: techPulse 1s infinite;">▸</span>`
+                : '';
+
             controls.innerHTML = `
-                <div style="margin-bottom: 5px;">
-                    <strong>${currentIndex + 1}/${wallpapers.length}</strong> | Cached: ${cached}/${total}
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px;">
+                    <span style="color: #fff; font-weight: bold; letter-spacing: 0.5px;">${currentIndex + 1}<span style="opacity: 0.5;">/${wallpapers.length}</span></span>
+                    <span style="font-size: 14px; color: ${currentCached === '✓' ? '#fff' : '#888'};">${currentCached}</span>
+                    ${downloadingIndicator}
                 </div>
-                <div style="font-size: 11px; opacity: 0.85;">
+                <div style="display: flex; gap: 8px; font-size: 10px; opacity: 0.8; margin-bottom: 2px;">
+                    <span style="color: #ddd;">C:${cached}</span>
+                    <span style="color: #ddd;">↑${aheadCached}</span>
+                    <span style="color: #ddd;">↓${behindCached}</span>
+                    <span style="color: #ddd;">RAM:${estimatedMemoryMB}MB</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 10px; padding: 2px 0; border-top: 1px solid rgba(255,255,255,0.2); border-bottom: 1px solid rgba(255,255,255,0.2);">
+                    <span style="color: #fff;">${speedDisplay} MB/s</span>
+                    <span style="color: #888; opacity: 0.7;">DL:${totalMB}MB</span>
+                </div>
+                <div style="font-size: 9px; opacity: 0.4; margin-top: 3px; color: #ccc; text-align: center; letter-spacing: 0.3px;">
                     ← → Navigate | F: Fav | ESC: Exit
                 </div>
             `;
@@ -627,6 +926,18 @@
         if (fullscreenOverlay) {
             fullscreenOverlay.remove();
             fullscreenOverlay = null;
+        }
+
+        // Clear fullscreen update interval
+        if (fullscreenUpdateInterval) {
+            clearInterval(fullscreenUpdateInterval);
+            fullscreenUpdateInterval = null;
+        }
+
+        // Show progress indicator again when exiting fullscreen
+        if (progressIndicator) {
+            progressIndicator.style.display = 'block';
+            updateProgressIndicator();
         }
     }
 

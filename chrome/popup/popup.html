@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wallhaven Fullscreen Preview</title>
+    <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+    <div class="popup-container">
+        <div class="header">
+            <h1>Wallhaven Fullscreen</h1>
+            <p class="version">v1.0.0</p>
+        </div>
+
+        <div class="status" id="status">
+            <div class="status-indicator" id="statusIndicator"></div>
+            <span id="statusText">Ready</span>
+        </div>
+
+        <div class="actions">
+            <button id="optionsButton" class="primary-button">
+                <span>⚙️</span>
+                Settings
+            </button>
+        </div>
+
+        <div class="info">
+            <p class="info-text">Use on wallhaven.cc pages</p>
+            <div class="shortcuts">
+                <div class="shortcut">
+                    <kbd>V</kbd>
+                    <span>Fullscreen</span>
+                </div>
+                <div class="shortcut">
+                    <kbd>←</kbd><kbd>→</kbd>
+                    <span>Navigate</span>
+                </div>
+                <div class="shortcut">
+                    <kbd>P</kbd>
+                    <span>Toggle Stats</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="popup.js"></script>
+</body>
+</html>

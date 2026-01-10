@@ -1,0 +1,171 @@
+name: Build and Release Extension
+
+on:
+  push:
+    tags:
+      - 'v*' # Trigger on version tags like v1.0.0, v1.0.1, etc.
+  workflow_dispatch: # Allow manual trigger from GitHub Actions tab
+    inputs:
+      version:
+        description: 'Release version (e.g., 1.0.0)'
+        required: true
+        default: '1.0.0'
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # Required for creating releases
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Get version from tag or input
+        id: get_version
+        run: |
+          if [ "${{ github.event_name }}" == "push" ]; then
+            # Extract version from tag (v1.0.0 -> 1.0.0)
+            VERSION=${GITHUB_REF#refs/tags/v}
+            echo "version=$VERSION" >> $GITHUB_OUTPUT
+            echo "tag_name=$GITHUB_REF_NAME" >> $GITHUB_OUTPUT
+          else
+            # Use manual input
+            VERSION=${{ github.event.inputs.version }}
+            echo "version=$VERSION" >> $GITHUB_OUTPUT
+            echo "tag_name=v$VERSION" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Build extension package
+        run: |
+          cd chrome
+          python3 << 'EOF'
+          import zipfile
+          import os
+          import json
+
+          # Read version from manifest
+          with open('manifest.json', 'r') as f:
+              manifest = json.load(f)
+              version = manifest['version']
+
+          output_file = f'wallhaven-fullscreen-preview-v{version}.zip'
+
+          # Files to include in extension
+          files_to_zip = [
+              'manifest.json',
+              'content.js',
+              'background.js',
+              'options/options.html',
+              'options/options.css',
+              'options/options.js',
+              'popup/popup.html',
+              'popup/popup.css',
+              'popup/popup.js',
+              'icons/icon16.png',
+              'icons/icon48.png',
+              'icons/icon128.png'
+          ]
+
+          # Create zip file
+          with zipfile.ZipFile(output_file, 'w', zipfile.ZIP_DEFLATED) as zipf:
+              for file in files_to_zip:
+                  if os.path.exists(file):
+                      zipf.write(file)
+                      print(f'✓ Added {file}')
+                  else:
+                      print(f'✗ Missing {file}')
+
+          # Get file size
+          size_bytes = os.path.getsize(output_file)
+          size_kb = size_bytes / 1024
+          print(f'\n✅ Build complete: {output_file} ({size_kb:.1f} KB)')
+
+          # Save output filename for next step
+          with open('output_filename.txt', 'w') as f:
+              f.write(output_file)
+          EOF
+
+      - name: Get output filename
+        id: get_filename
+        run: |
+          FILENAME=$(cat chrome/output_filename.txt)
+          echo "filename=$FILENAME" >> $GITHUB_OUTPUT
+
+      - name: Create Release
+        id: create_release
+        uses: actions/create-release@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ steps.get_version.outputs.tag_name }}
+          release_name: Wallhaven Fullscreen Preview v${{ steps.get_version.outputs.version }}
+          body: |
+            ## 🎉 Wallhaven Fullscreen Preview v${{ steps.get_version.outputs.version }}
+
+            ### 📦 Installation
+
+            **Option 1: Load Unpacked (Recommended for Development)**
+            1. Download and extract the zip file below
+            2. Open Chrome and go to `chrome://extensions/`
+            3. Enable "Developer mode" (top-right toggle)
+            4. Click "Load unpacked"
+            5. Select the extracted `chrome/` folder
+
+            **Option 2: Direct Installation**
+            1. Download the extension package below
+            2. Extract the zip file
+            3. Follow the installation instructions in the README
+
+            ### ✨ Features
+
+            - ✅ Fullscreen wallpaper preview with keyboard navigation
+            - ✅ Smart caching (8 ahead + 2 behind)
+            - ✅ Live download stats and RAM usage
+            - ✅ **New:** Blurred background in fullscreen mode
+            - ✅ **New:** Clean 1px white selector outline
+            - ✅ Configurable settings (8 options)
+            - ✅ Modern tabbed options page
+            - ✅ Quick access popup
+
+            ### 🎮 Keyboard Shortcuts
+
+            - `V` - Enter fullscreen
+            - `← →` - Navigate wallpapers
+            - `F` - Favorite current wallpaper
+            - `P` - Toggle stats indicator
+            - `ESC` - Exit fullscreen
+
+            ### 📋 What's New
+
+            - Blurred background fills empty space in fullscreen
+            - White 1px outline for selected wallpaper (cleaner look)
+            - Both userscript and extension updated
+
+            ---
+
+            **Download the extension package below** ⬇️
+          draft: false
+          prerelease: false
+
+      - name: Upload Extension Package
+        uses: actions/upload-release-asset@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ steps.create_release.outputs.upload_url }}
+          asset_path: chrome/${{ steps.get_filename.outputs.filename }}
+          asset_name: ${{ steps.get_filename.outputs.filename }}
+          asset_content_type: application/zip
+
+      - name: Release Summary
+        run: |
+          echo "✅ Release created successfully!"
+          echo "🏷️  Tag: ${{ steps.get_version.outputs.tag_name }}"
+          echo "📦 File: ${{ steps.get_filename.outputs.filename }}"
+          echo "🔗 Release URL: ${{ steps.create_release.outputs.html_url }}"
