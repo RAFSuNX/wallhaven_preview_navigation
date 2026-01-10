@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Wallhaven Fullscreen Preview
 // @namespace    http://tampermonkey.net/
-// @version      1.0
+// @version      1.0.4
 // @description  Fullscreen wallpaper preview with arrow key navigation and favorite hotkey for all Wallhaven pages
 // @author       You
 // @match        https://wallhaven.cc/*
@@ -69,9 +69,33 @@
         lastUpdateTime: Date.now()
     };
 
+    function setupNetworkHints() {
+        const head = document.head || document.documentElement;
+        if (!head || document.getElementById('wh-network-hints')) return;
+        const fragment = document.createDocumentFragment();
+        const hints = [
+            { rel: 'dns-prefetch', href: 'https://w.wallhaven.cc' },
+            { rel: 'preconnect', href: 'https://w.wallhaven.cc', crossOrigin: '' }
+        ];
+        hints.forEach((hint) => {
+            const link = document.createElement('link');
+            link.rel = hint.rel;
+            link.href = hint.href;
+            if (Object.prototype.hasOwnProperty.call(hint, 'crossOrigin')) {
+                link.crossOrigin = hint.crossOrigin;
+            }
+            fragment.appendChild(link);
+        });
+        const marker = document.createElement('meta');
+        marker.id = 'wh-network-hints';
+        fragment.appendChild(marker);
+        head.appendChild(fragment);
+    }
+
     // Initialize the script
     function init() {
         // console.log('[Wallhaven Fullscreen] Initializing...');
+        setupNetworkHints();
         collectWallpapers();
         addKeyboardListeners();
         setupHoverDelegation();
@@ -397,11 +421,19 @@
         processPrefetchQueue();
     }
 
+    function getCurrentMaxDownloads() {
+        if (priorityDownloadId !== null) {
+            return Math.min(2, MAX_CONCURRENT_DOWNLOADS);
+        }
+        return MAX_CONCURRENT_DOWNLOADS;
+    }
+
     function processPrefetchQueue() {
         if (priorityDownloadId !== null) {
             return;
         }
-        while (activePrefetches < MAX_CONCURRENT_DOWNLOADS && prefetchQueue.length > 0) {
+        const maxDownloads = getCurrentMaxDownloads();
+        while (activePrefetches < maxDownloads && prefetchQueue.length > 0) {
             const wallpaper = prefetchQueue.shift();
             queuedPrefetch.delete(wallpaper.id);
             inFlight.add(wallpaper.id);
@@ -500,9 +532,16 @@
                 const startTime = Date.now();
                 downloadStats.activeDownloads++;
                 img.onload = function() {
-                    downloadStats.activeDownloads--;
-                    trackDownloadComplete(startTime, img);
-                    resolve({ url: url, image: img, isThumb: false });
+                    const finalize = () => {
+                        downloadStats.activeDownloads--;
+                        trackDownloadComplete(startTime, img);
+                        resolve({ url: url, image: img, isThumb: false });
+                    };
+                    if (typeof img.decode === 'function') {
+                        img.decode().then(finalize).catch(finalize);
+                    } else {
+                        finalize();
+                    }
                 };
                 img.onerror = function() {
                     downloadStats.activeDownloads--;
