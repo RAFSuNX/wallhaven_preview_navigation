@@ -800,20 +800,17 @@
     function buildIndicatorElements(container, footerText) {
         const hintsHTML = settings.showKeyboardHints ? `<span style="font-size: 9px; opacity: 0.5; color: #ccc;">${footerText}</span>` : '';
         container.innerHTML = `
-            <div style="display: flex; align-items: center; gap: 12px; font-size: 11px;">
+            <div style="display: flex; align-items: center; gap: 8px; font-size: 11px;">
                 <span style="color: #fff; font-weight: bold; min-width: 50px;">
                     <span class="wh-cur-value">0</span><span style="opacity: 0.5;">/</span><span class="wh-cur-total">0</span><span class="wh-cur-state" style="margin-left: 2px; font-size: 12px;">-</span>
                 </span>
                 <span style="color: #fff; opacity: 0.3;">|</span>
-                <span class="wh-speed" style="color: #4fc3f7; font-weight: 500; min-width: 95px; display: inline-block;">DL 0.0 MB/s</span>
-                <span class="wh-dl-total" style="color: #aaa; min-width: 105px; display: inline-block;">Total: 0.0MB</span>
+                <span class="wh-speed" style="color: #4fc3f7; font-weight: 500; min-width: 85px; display: inline-block;">DL 0.0 MB/s</span>
                 <span style="color: #fff; opacity: 0.3;">|</span>
-                <span style="color: #aaa; min-width: 65px; display: inline-block;">RAM: <span class="wh-ram">0</span>MB</span>
-                <span style="color: #fff; opacity: 0.3;">|</span>
-                <span style="color: #aaa; min-width: 30px; display: inline-block;">C:<span class="wh-cached">0</span></span>
-                <span style="color: #aaa; min-width: 30px; display: inline-block;">F:<span class="wh-ahead">0</span></span>
-                <span style="color: #aaa; min-width: 30px; display: inline-block;">B:<span class="wh-behind">0</span></span>
-                <span class="wh-dl-pulse" style="animation: whTechPulse 0.8s steps(2, end) infinite; display: none; color: #4fc3f7; margin-left: 8px;">●</span>
+                <span style="color: #aaa; min-width: 25px; display: inline-block;">C:<span class="wh-cached">0</span></span>
+                <span style="color: #aaa; min-width: 25px; display: inline-block;">F:<span class="wh-ahead">0</span></span>
+                <span style="color: #aaa; min-width: 25px; display: inline-block;">B:<span class="wh-behind">0</span></span>
+                <span class="wh-dl-pulse" style="color: #4fc3f7; margin-left: 6px;">●</span>
                 <span style="flex: 1;"></span>
                 ${hintsHTML}
             </div>
@@ -826,9 +823,7 @@
             cached: container.querySelector('.wh-cached'),
             ahead: container.querySelector('.wh-ahead'),
             behind: container.querySelector('.wh-behind'),
-            ram: container.querySelector('.wh-ram'),
-            speed: container.querySelector('.wh-speed'),
-            dlTotal: container.querySelector('.wh-dl-total')
+            speed: container.querySelector('.wh-speed')
         };
     }
 
@@ -856,7 +851,7 @@
             box-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
             line-height: 1.3;
             border: 1px solid rgba(255, 255, 255, 0.15);
-            min-width: 600px;
+            min-width: 350px;
             backdrop-filter: blur(${settings.backdropBlur}px);
             -webkit-backdrop-filter: blur(${settings.backdropBlur}px);
         `;
@@ -894,15 +889,10 @@
 
         const currentCached = wallpapers[currentIndex] && imageCache.has(wallpapers[currentIndex].id) ? '*' : '-';
 
-        // Calculate approximate memory usage using configured value
-        const estimatedMemoryMB = Math.round(cached * settings.memoryPerImage);
-
         // Format download speed
         const speedValue = downloadStats.activeDownloads > 0
             ? `DL ${downloadStats.currentSpeed.toFixed(1)} MB/s`
             : 'DL 0.0 MB/s';
-
-        const totalMB = (downloadStats.totalBytesDownloaded / (1024 * 1024)).toFixed(1);
 
         if (!progressElements) {
             progressElements = buildIndicatorElements(progressIndicator, 'V: View | <- -> Navigate | P: Hide');
@@ -912,13 +902,11 @@
         progressElements.totalValue.textContent = total;
         progressElements.currentState.textContent = currentCached;
         progressElements.currentState.style.color = currentCached === '*' ? '#fff' : '#888';
-        progressElements.pulse.style.display = downloadStats.activeDownloads > 0 ? 'inline' : 'none';
+        progressElements.pulse.style.animation = downloadStats.activeDownloads > 0 ? 'whTechPulse 0.8s steps(2, end) infinite' : 'none';
         progressElements.cached.textContent = cached;
         progressElements.ahead.textContent = aheadCached;
         progressElements.behind.textContent = behindCached;
-        progressElements.ram.textContent = estimatedMemoryMB;
         progressElements.speed.textContent = speedValue;
-        progressElements.dlTotal.textContent = `Total: ${totalMB}MB`;
     }
 
     function updateFullscreenControls() {
@@ -943,23 +931,19 @@
         }
 
         const currentCached = wallpapers[currentIndex] && imageCache.has(wallpapers[currentIndex].id) ? '*' : '-';
-        const estimatedMemoryMB = Math.round(cached * settings.memoryPerImage);
         const speedValue = downloadStats.activeDownloads > 0
             ? `DL ${downloadStats.currentSpeed.toFixed(1)} MB/s`
             : 'DL 0.0 MB/s';
-        const totalMB = (downloadStats.totalBytesDownloaded / (1024 * 1024)).toFixed(1);
 
         fullscreenElements.currentValue.textContent = currentIndex + 1;
         fullscreenElements.totalValue.textContent = total;
         fullscreenElements.currentState.textContent = currentCached;
         fullscreenElements.currentState.style.color = currentCached === '*' ? '#fff' : '#888';
-        fullscreenElements.pulse.style.display = downloadStats.activeDownloads > 0 ? 'inline' : 'none';
+        fullscreenElements.pulse.style.animation = downloadStats.activeDownloads > 0 ? 'whTechPulse 0.8s steps(2, end) infinite' : 'none';
         fullscreenElements.cached.textContent = cached;
         fullscreenElements.ahead.textContent = aheadCached;
         fullscreenElements.behind.textContent = behindCached;
-        fullscreenElements.ram.textContent = estimatedMemoryMB;
         fullscreenElements.speed.textContent = speedValue;
-        fullscreenElements.dlTotal.textContent = `Total: ${totalMB}MB`;
 
     }
 
@@ -1238,7 +1222,7 @@
             line-height: 1.3;
             box-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
             border: 1px solid rgba(255, 255, 255, 0.15);
-            min-width: 600px;
+            min-width: 350px;
             backdrop-filter: blur(${settings.backdropBlur}px);
             -webkit-backdrop-filter: blur(${settings.backdropBlur}px);
             z-index: 3;
