@@ -1,14 +1,14 @@
 #!/bin/bash
 # Build script for Wallhaven Fullscreen Preview Chrome Extension
 
-echo "🔨 Building Wallhaven Fullscreen Preview Extension..."
+echo "Building Wallhaven Fullscreen Preview Extension..."
 
 # Get version from manifest
 VERSION=$(grep '"version"' manifest.json | sed 's/.*"version": "\(.*\)".*/\1/')
 OUTPUT_NAME="wallhaven-fullscreen-preview-v${VERSION}.zip"
 
 # Use Python to create zip file
-echo "📦 Creating extension package..."
+echo "Creating extension package..."
 python3 << EOF
 import zipfile
 import os
@@ -36,19 +36,19 @@ with zipfile.ZipFile(output_file, 'w', zipfile.ZIP_DEFLATED) as zipf:
     for file in files_to_zip:
         if os.path.exists(file):
             zipf.write(file)
-            print(f'  ✓ Added {file}')
+            print(f'  + Added {file}')
         else:
-            print(f'  ✗ Missing {file}')
+            print(f'  - Missing {file}')
 
 # Get file size
 size_bytes = os.path.getsize(output_file)
 size_kb = size_bytes / 1024
-print(f'\n✅ Build complete!')
-print(f'📁 Output: {output_file} ({size_kb:.1f} KB)')
+print(f'\nBuild complete!')
+print(f'Output: {output_file} ({size_kb:.1f} KB)')
 EOF
 
 echo ""
-echo "📋 Installation instructions:"
+echo "Installation instructions:"
 echo "1. Extract the zip file"
 echo "2. Open Chrome and go to chrome://extensions/"
 echo "3. Enable 'Developer mode' (top-right toggle)"

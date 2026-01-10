@@ -32,7 +32,7 @@ A Chrome extension for fullscreen wallpaper preview with smart caching and keybo
 
 ## Features
 
-✅ **Configurable Settings** - 8 customizable options via settings page
+- **Configurable Settings** - 8 customizable options via settings page
 - Prefetch ahead/behind counts
 - UI position (4 corners)
 - Backdrop blur intensity
@@ -41,13 +41,13 @@ A Chrome extension for fullscreen wallpaper preview with smart caching and keybo
 - Memory estimation
 - Auto-show indicator toggle
 
-✅ **Modern Options Page** - Tabbed interface with 3 sections
+- **Modern Options Page** - Tabbed interface with 3 sections
 - Performance settings
 - UI & Display settings
 - Advanced settings
 - Reset to defaults button
 
-✅ **Quick Access Popup** - Click extension icon for:
+- **Quick Access Popup** - Click extension icon for:
 - Status indicator (active/inactive)
 - Quick link to settings
 - Keyboard shortcuts reference
@@ -71,16 +71,16 @@ A Chrome extension for fullscreen wallpaper preview with smart caching and keybo
 
 ### Access Settings
 
-1. **Via Popup**: Click extension icon → "Settings" button
-2. **Via Extensions**: Right-click extension icon → "Options"
-3. **Via Chrome**: chrome://extensions/ → Extension details → "Extension options"
+1. **Via Popup**: Click extension icon -> "Settings" button
+2. **Via Extensions**: Right-click extension icon -> "Options"
+3. **Via Chrome**: chrome://extensions/ -> Extension details -> "Extension options"
 
 ## Usage
 
 ### On Wallhaven Pages
 
 1. Visit https://wallhaven.cc/search (or any Wallhaven page)
-2. Hover over any wallpaper → Prefetching starts automatically
+2. Hover over any wallpaper -> Prefetching starts automatically
 3. Press `V` to enter fullscreen mode from hovered wallpaper
 4. Use arrow keys to navigate
 5. Press `ESC` to exit fullscreen
@@ -89,11 +89,11 @@ A Chrome extension for fullscreen wallpaper preview with smart caching and keybo
 
 **Normal Browsing:**
 - `V` - Enter fullscreen preview
-- `← →` or `↑ ↓` - Navigate between wallpapers
+- `← ->` or `↑ ↓` - Navigate between wallpapers
 - `P` - Toggle progress indicator
 
 **Fullscreen Mode:**
-- `← →` or `↑ ↓` - Navigate
+- `← ->` or `↑ ↓` - Navigate
 - `F` - Favorite current wallpaper
 - `ESC` - Exit fullscreen
 
@@ -129,9 +129,9 @@ chrome/
 
 ### Debugging
 
-- **Content Script**: F12 on Wallhaven page → Console tab
-- **Background Worker**: chrome://extensions/ → "service worker" link
-- **Popup**: Right-click extension icon → "Inspect popup"
+- **Content Script**: F12 on Wallhaven page -> Console tab
+- **Background Worker**: chrome://extensions/ -> "service worker" link
+- **Popup**: Right-click extension icon -> "Inspect popup"
 - **Options Page**: F12 on options page
 
 ### Storage

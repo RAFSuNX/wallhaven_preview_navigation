@@ -106,10 +106,10 @@ V: View | ← → Navigate | P: Hide
 7. Visit wallhaven.cc to start using!
 
 **Features:**
-- ✅ Configurable settings (8 options)
-- ✅ Modern tabbed options page
-- ✅ Quick access popup
-- ✅ One-click installation
+- - Configurable settings (8 options)
+- - Modern tabbed options page
+- - Quick access popup
+- - One-click installation
 
 ### Option 2: Userscript (Tampermonkey/Violentmonkey)
 

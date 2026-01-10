@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Wallhaven Fullscreen Preview",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Fullscreen wallpaper preview with smart caching and keyboard navigation for Wallhaven",
   "permissions": ["storage"],
   "host_permissions": ["https://wallhaven.cc/*"],
