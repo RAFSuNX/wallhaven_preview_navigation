@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Wallhaven Fullscreen Preview
 // @namespace    http://tampermonkey.net/
-// @version      1.2.2
+// @version      1.2.3
 // @description  Fullscreen wallpaper preview with arrow key navigation and favorite hotkey for all Wallhaven pages
 // @author       You
 // @match        https://wallhaven.cc/*
@@ -46,8 +46,6 @@
     let currentIndex = 0;
     let lastHighlightedIndex = -1;
     let lastDisplayedIndex = -1;
-    let pendingPrimaryId = null;
-    let displayOverrideIndex = -1;
     let wallpapers = [];
     let fullscreenMode = false;
     let coverMode = false;
@@ -1252,22 +1250,6 @@
         }
     }
 
-    function findNextCachedIndex(startIndex) {
-        for (let i = startIndex + 1; i < wallpapers.length; i++) {
-            const wp = wallpapers[i];
-            if (wp && imageCache.has(wp.id)) {
-                return i;
-            }
-        }
-        for (let i = startIndex - 1; i >= 0; i--) {
-            const wp = wallpapers[i];
-            if (wp && imageCache.has(wp.id)) {
-                return i;
-            }
-        }
-        return -1;
-    }
-
     // Update fullscreen image
     function updateFullscreenImage(forceReload = false) {
         if (!fullscreenOverlay || wallpapers.length === 0) return;
@@ -1302,45 +1284,24 @@
             img.style.display = 'block';
             lastDisplayedIndex = currentIndex;
             touchCacheEntry(currentWallpaper.id);
-            pendingPrimaryId = null;
-            displayOverrideIndex = -1;
-            stopThumbnailCheck(); // Stop checking since we have the full image
+            stopThumbnailCheck();
             return;
         }
 
-        // Image not cached - set pending and show fallback
-        pendingPrimaryId = currentWallpaper.id;
-
-        // Priority 1: Show thumbnail of current image (instant!)
+        // Image not cached - show thumbnail or loader
+        // Show thumbnail of current image (instant!)
         if (currentWallpaper.thumbUrl) {
             img.src = currentWallpaper.thumbUrl;
             if (bgImg) bgImg.src = currentWallpaper.thumbUrl;
             loader.style.display = 'none';
             img.style.display = 'block';
-            displayOverrideIndex = -2; // -2 means showing thumbnail
-            startThumbnailCheck(); // Start checking for full image availability
+            startThumbnailCheck();
         } else {
-            // Priority 2: Find nearest cached full-res image
-            const overrideIndex = findNextCachedIndex(currentIndex);
-            if (overrideIndex >= 0) {
-                displayOverrideIndex = overrideIndex;
-                const overrideEntry = imageCache.get(wallpapers[overrideIndex].id);
-                if (overrideEntry) {
-                    img.src = overrideEntry.url;
-                    if (bgImg) bgImg.src = overrideEntry.url;
-                    loader.style.display = 'none';
-                    img.style.display = 'block';
-                    lastDisplayedIndex = overrideIndex;
-                    touchCacheEntry(wallpapers[overrideIndex].id);
-                }
-            } else {
-                // Priority 3: Show loader (no fallback available)
-                displayOverrideIndex = -1;
-                img.style.display = 'none';
-                loader.style.display = 'block';
-                loader.textContent = 'Loading...';
-                scheduleLoaderCheck();
-            }
+            // No thumbnail - show loader
+            img.style.display = 'none';
+            loader.style.display = 'block';
+            loader.textContent = 'Loading...';
+            scheduleLoaderCheck();
         }
 
         if (priorityDownloadId !== null && priorityDownloadId !== currentWallpaper.id) {
@@ -1369,18 +1330,13 @@
         downloadPromise.then((entry) => {
             if (!entry) return;
             setCacheEntry(currentWallpaper.id, entry);
-            if (
-                pendingPrimaryId === currentWallpaper.id &&
-                wallpapers[currentIndex]?.id === currentWallpaper.id
-            ) {
+            if (wallpapers[currentIndex]?.id === currentWallpaper.id) {
                 img.src = entry.url;
                 if (bgImg) bgImg.src = entry.url;
                 loader.style.display = 'none';
                 img.style.display = 'block';
                 lastDisplayedIndex = currentIndex;
                 updateProgressIndicator();
-                displayOverrideIndex = -1;
-                pendingPrimaryId = null;
             }
         }).finally(() => {
             inFlight.delete(currentWallpaper.id);
@@ -1420,14 +1376,14 @@
     function startThumbnailCheck() {
         if (thumbnailCheckInterval) return;
         thumbnailCheckInterval = setInterval(() => {
-            if (!fullscreenOverlay || displayOverrideIndex !== -2) {
+            if (!fullscreenOverlay) {
                 stopThumbnailCheck();
                 return;
             }
             const currentWallpaper = wallpapers[currentIndex];
             if (!currentWallpaper) return;
             const entry = imageCache.get(currentWallpaper.id);
-            if (entry && pendingPrimaryId === currentWallpaper.id) {
+            if (entry) {
                 // Full image is ready! Upgrade from thumbnail immediately
                 const img = document.getElementById('fullscreen-preview-img');
                 const bgImg = document.getElementById('fullscreen-bg-img');
@@ -1435,8 +1391,6 @@
                     img.src = entry.url;
                     if (bgImg) bgImg.src = entry.url;
                     lastDisplayedIndex = currentIndex;
-                    displayOverrideIndex = -1;
-                    pendingPrimaryId = null;
                     touchCacheEntry(currentWallpaper.id);
                     stopThumbnailCheck();
                 }
@@ -1462,8 +1416,6 @@
         }
         fullscreenElements = null;
         lastDisplayedIndex = -1;
-        pendingPrimaryId = null;
-        displayOverrideIndex = -1;
 
         // Clear all intervals and timeouts
         if (fullscreenUpdateInterval) {
