@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Wallhaven Fullscreen Preview
 // @namespace    http://tampermonkey.net/
-// @version      1.2.1
+// @version      1.2.2
 // @description  Fullscreen wallpaper preview with arrow key navigation and favorite hotkey for all Wallhaven pages
 // @author       You
 // @match        https://wallhaven.cc/*
@@ -1596,6 +1596,38 @@
         childList: true,
         subtree: true
     });
+
+    // Cleanup when tab is closed or navigated away
+    function cleanup() {
+        // Clear all cached images to free memory
+        imageCache.clear();
+        inFlight.clear();
+        inFlightPromises.clear();
+        updateWaiters.clear();
+        queuedPrefetch.clear();
+        prefetchQueue = [];
+
+        // Clear all intervals and timeouts
+        if (fullscreenUpdateInterval) {
+            clearInterval(fullscreenUpdateInterval);
+        }
+        if (thumbnailCheckInterval) {
+            clearInterval(thumbnailCheckInterval);
+        }
+        if (loaderCheckTimeout) {
+            clearTimeout(loaderCheckTimeout);
+        }
+        if (rapidNavigationTimeout) {
+            clearTimeout(rapidNavigationTimeout);
+        }
+
+        // Disconnect observer
+        observer.disconnect();
+    }
+
+    // Attach cleanup to page unload events
+    window.addEventListener('beforeunload', cleanup);
+    window.addEventListener('pagehide', cleanup);
 
     // Initialize when DOM is ready
     if (document.readyState === 'loading') {

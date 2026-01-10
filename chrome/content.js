@@ -1634,6 +1634,40 @@
         subtree: true
     });
 
+    // Cleanup when tab is closed or navigated away
+    function cleanup() {
+        // Clear all cached images to free memory
+        imageCache.clear();
+        inFlight.clear();
+        inFlightPromises.clear();
+        updateWaiters.clear();
+        queuedPrefetch.clear();
+        prefetchQueue = [];
+
+        // Clear all intervals and timeouts
+        if (fullscreenUpdateInterval) {
+            clearInterval(fullscreenUpdateInterval);
+        }
+        if (thumbnailCheckInterval) {
+            clearInterval(thumbnailCheckInterval);
+        }
+        if (loaderCheckTimeout) {
+            clearTimeout(loaderCheckTimeout);
+        }
+        if (rapidNavigationTimeout) {
+            clearTimeout(rapidNavigationTimeout);
+        }
+
+        // Disconnect observer
+        observer.disconnect();
+
+        log(' Cleanup complete - all cached images cleared');
+    }
+
+    // Attach cleanup to page unload events
+    window.addEventListener('beforeunload', cleanup);
+    window.addEventListener('pagehide', cleanup);
+
     // Initialize when DOM is ready
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', init);
