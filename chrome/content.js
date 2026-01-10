@@ -498,8 +498,17 @@
         queuedPrefetch.delete(id);
     }
 
+    function estimateBytesFromImage(img) {
+        if (img && img.naturalWidth && img.naturalHeight) {
+            const pixels = img.naturalWidth * img.naturalHeight;
+            return pixels * 3;
+        }
+        return settings.memoryPerImage * 1024 * 1024;
+    }
+
     function setCacheEntry(id, entry) {
-        imageCache.set(id, { ...entry, lastUsed: Date.now() });
+        const bytes = entry.bytes || estimateBytesFromImage(entry.image);
+        imageCache.set(id, { ...entry, bytes, lastUsed: Date.now() });
     }
 
     function touchCacheEntry(id) {
@@ -851,7 +860,11 @@
     }
 
     function formatImageSize(entry) {
-        if (!entry || !entry.bytes) return '--';
+        if (!entry) return '--';
+        if (!entry.bytes && entry.image) {
+            entry.bytes = estimateBytesFromImage(entry.image);
+        }
+        if (!entry.bytes) return '--';
         const kb = entry.bytes / 1024;
         if (kb < 1024) {
             return `${Math.round(kb)}KB`;
