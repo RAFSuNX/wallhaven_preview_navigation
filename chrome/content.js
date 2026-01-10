@@ -106,6 +106,7 @@
     let lastHoverIndex = -1;
     let fullscreenUpdateInterval = null;
     let loaderCheckTimeout = null;
+    let thumbnailCheckInterval = null;
 
     // Live stats tracking
     let downloadStats = {
@@ -539,9 +540,9 @@
     }
 
     function processPrefetchQueue() {
-        // Reserve 2 slots for priority downloads when one is active, otherwise use all slots
+        // AGGRESSIVE priority: When viewing an image, drastically reduce background downloads
         const maxDownloads = getCurrentMaxDownloads();
-        const reservedSlots = priorityDownloadId !== null ? 2 : 0;
+        const reservedSlots = priorityDownloadId !== null ? Math.max(maxDownloads - 1, 5) : 0;
         const availableSlots = maxDownloads - reservedSlots;
 
         while (activePrefetches < availableSlots && prefetchQueue.length > 0) {
@@ -992,10 +993,22 @@
             }
         }
 
-        if (!fullscreenMode) {
-            // Enter fullscreen with 'V' key or Enter
-            if (e.key === 'v' || e.key === 'V' || e.key === 'Enter') {
+        // Toggle fullscreen with 'V' key
+        if (e.key === 'v' || e.key === 'V') {
+            e.preventDefault();
+            if (fullscreenMode) {
+                log(' V key pressed, exiting fullscreen...');
+                exitFullscreen();
+            } else {
                 log(' V key pressed, entering fullscreen...');
+                enterFullscreen();
+            }
+            return;
+        }
+
+        if (!fullscreenMode) {
+            // Enter fullscreen with Enter key
+            if (e.key === 'Enter') {
                 e.preventDefault();
                 enterFullscreen();
             }
@@ -1336,6 +1349,7 @@
             touchCacheEntry(currentWallpaper.id);
             pendingPrimaryId = null;
             displayOverrideIndex = -1;
+            stopThumbnailCheck(); // Stop checking since we have the full image
             return;
         }
 
@@ -1349,6 +1363,7 @@
             loader.style.display = 'none';
             img.style.display = 'block';
             displayOverrideIndex = -2; // -2 means showing thumbnail
+            startThumbnailCheck(); // Start checking for full image availability
         } else {
             // Priority 2: Find nearest cached full-res image
             const overrideIndex = findNextCachedIndex(currentIndex);
@@ -1446,6 +1461,41 @@
         }, 120);
     }
 
+    // Check if full image is ready while showing thumbnail
+    function startThumbnailCheck() {
+        if (thumbnailCheckInterval) return;
+        thumbnailCheckInterval = setInterval(() => {
+            if (!fullscreenOverlay || displayOverrideIndex !== -2) {
+                stopThumbnailCheck();
+                return;
+            }
+            const currentWallpaper = wallpapers[currentIndex];
+            if (!currentWallpaper) return;
+            const entry = imageCache.get(currentWallpaper.id);
+            if (entry && pendingPrimaryId === currentWallpaper.id) {
+                // Full image is ready! Upgrade from thumbnail immediately
+                const img = document.getElementById('fullscreen-preview-img');
+                const bgImg = document.getElementById('fullscreen-bg-img');
+                if (img) {
+                    img.src = entry.url;
+                    if (bgImg) bgImg.src = entry.url;
+                    lastDisplayedIndex = currentIndex;
+                    displayOverrideIndex = -1;
+                    pendingPrimaryId = null;
+                    touchCacheEntry(currentWallpaper.id);
+                    stopThumbnailCheck();
+                }
+            }
+        }, 100); // Check every 100ms for fast upgrade
+    }
+
+    function stopThumbnailCheck() {
+        if (thumbnailCheckInterval) {
+            clearInterval(thumbnailCheckInterval);
+            thumbnailCheckInterval = null;
+        }
+    }
+
     // Exit fullscreen mode
     function exitFullscreen() {
         fullscreenMode = false;
@@ -1460,11 +1510,12 @@
         pendingPrimaryId = null;
         displayOverrideIndex = -1;
 
-        // Clear fullscreen update interval
+        // Clear all intervals and timeouts
         if (fullscreenUpdateInterval) {
             clearInterval(fullscreenUpdateInterval);
             fullscreenUpdateInterval = null;
         }
+        stopThumbnailCheck();
 
         // Show progress indicator again when exiting fullscreen
         if (progressIndicator) {
