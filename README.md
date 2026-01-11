@@ -1,6 +1,45 @@
-# Wallhaven Fullscreen Preview - Feature Guide
+# Exp Walls
+### Explorer Walls - Explore wallpapers, everywhere
 
-## Features
+A unified wallpaper browsing experience across desktop and mobile, powered by intelligent prefetching technology for breakless browsing.
+
+---
+
+## What is Exp Walls?
+
+**Exp Walls** is a multi-platform project that brings high-performance wallpaper browsing to your devices:
+
+- **Browser Extension** (Chrome/Edge) - Keyboard-driven desktop experience for Wallhaven
+- **Mobile App** (iOS/Android) - Gesture-driven mobile app with multi-source support (Coming Soon)
+
+Both platforms share the same core innovation: **smart prefetching** that makes images load instantly as you browse.
+
+---
+
+## Quick Start
+
+### Browser Extension (Available Now)
+
+Transform Wallhaven.cc into a fullscreen wallpaper browser with instant navigation:
+
+1. [Download from Releases](../../releases) → Extract ZIP
+2. Chrome → `chrome://extensions/` → Enable "Developer mode"
+3. "Load unpacked" → Select extracted folder
+4. Visit [Wallhaven.cc](https://wallhaven.cc) and start exploring!
+
+### Mobile App (In Development)
+
+A standalone iOS/Android app with:
+- Multi-source wallpaper browsing (Wallhaven, Unsplash, Pexels, Reddit)
+- Offline collections and favorites
+- One-tap wallpaper setting
+- Gesture-based navigation
+
+**Status**: Phase 1 (MVP) - React Native development started
+
+---
+
+## Browser Extension Features
 
 ### Smart Image Prefetching (Full-Resolution in RAM)
 - **No Initial Load**: Doesn't prefetch anything until you interact with a wallpaper
@@ -96,30 +135,62 @@ V: View | <- -> Navigate | P: Hide | D: Download | Ctrl+F: Cover
    - Keeps all loaded images in memory for instant access
    - Cache persists for the entire session
 
+## Project Structure
+
+```
+exp-walls/
+├── chrome/                    # Browser extension (Manifest V3)
+│   ├── manifest.json
+│   ├── content.js            # Core logic (1,634 lines)
+│   ├── background.js
+│   ├── popup/                # Extension popup UI
+│   └── options/              # Settings page
+│
+├── Exp Walls/                # Mobile app (React Native) - Coming Soon
+│   ├── src/
+│   │   ├── core/            # Business logic
+│   │   ├── screens/         # UI screens
+│   │   └── state/           # Redux state
+│   ├── android/
+│   └── ios/
+│
+└── README.md                 # This file
+```
+
+---
+
 ## Installation
 
-### Option 1: Chrome Extension (Recommended)
+### Browser Extension
+
+**Option 1: Chrome Extension (Recommended)**
 
 1. Go to the [Releases page](../../releases)
-2. Download the latest `wallhaven-fullscreen-preview-vX.X.X.zip`
+2. Download the latest `exp-walls-extension-vX.X.X.zip`
 3. Extract the zip file
-4. Open Chrome -> `chrome://extensions/`
+4. Open Chrome → `chrome://extensions/`
 5. Enable "Developer mode"
-6. Click "Load unpacked" -> Select extracted folder
-7. Visit wallhaven.cc to start using!
+6. Click "Load unpacked" → Select the `chrome/` folder
+7. Visit [Wallhaven.cc](https://wallhaven.cc) to start using!
 
 **Features:**
-- - Configurable settings (8 options)
-- - Modern tabbed options page
-- - Quick access popup
-- - One-click installation
+- Configurable settings (9 options)
+- Modern tabbed options page
+- Quick access popup
+- One-click installation
 
-### Option 2: Userscript (Tampermonkey/Violentmonkey)
+**Option 2: Userscript (Tampermonkey/Violentmonkey)**
 
 1. Install **Tampermonkey** or **Violentmonkey** extension
 2. Create new script and paste the code from `wallhaven-fullscreen-preview.user.js`
 3. Save and visit wallhaven.cc
 4. Script activates automatically on all Wallhaven pages
+
+### Mobile App
+
+**Status:** In development (Phase 1 - MVP)
+
+The mobile app will be available on App Store and Google Play once development is complete. Follow this repository for updates!
 
 ## Tips
 
@@ -159,3 +230,49 @@ V: View | <- -> Navigate | P: Hide | D: Download | Ctrl+F: Cover
 - **Live Updates**: Status refreshes at 500ms intervals - minimal CPU impact
 - **Smart Updates**: Only updates when downloads active or stats change
 - **Lightweight**: ~0.1% CPU usage for live monitoring, negligible impact
+
+---
+
+## Contributing
+
+Contributions are welcome! Whether you want to:
+- Report bugs or suggest features for the browser extension
+- Help develop the mobile app
+- Improve documentation
+
+Feel free to open an issue or submit a pull request.
+
+---
+
+## License
+
+MIT License - feel free to use and modify
+
+---
+
+## Roadmap
+
+### Browser Extension (Current)
+- ✅ Smart prefetching system
+- ✅ Fullscreen viewer
+- ✅ Keyboard controls
+- ✅ Live stats overlay
+- ✅ Configurable settings
+
+### Mobile App (Phase 1 - MVP)
+- [ ] Wallhaven API integration
+- [ ] Grid view with thumbnails
+- [ ] Fullscreen viewer with gestures
+- [ ] Basic prefetching
+- [ ] Set device wallpaper (Android/iOS)
+
+### Mobile App (Future Phases)
+- [ ] Smart prefetch system (ported from extension)
+- [ ] Offline collections and favorites
+- [ ] Multi-source support (Unsplash, Pexels, Reddit)
+- [ ] Advanced gestures and animations
+- [ ] Cloud sync across devices
+
+---
+
+**Exp Walls** - Making wallpaper exploration effortless across all your devices.
